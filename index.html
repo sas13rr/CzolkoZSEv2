@@ -395,6 +395,12 @@ label.lbl { font-size: 13px; font-weight: 700; color: var(--mute); display: bloc
 .invite-chip b {
   font-family: 'Fredoka', sans-serif; color: var(--amber); letter-spacing: .12em; font-size: 14px;
 }
+.start-invite-alt {
+  align-self: center; padding: 7px 8px; border: 0; background: transparent;
+  color: var(--mute); font-size: 12px; text-decoration: underline;
+}
+.start-invite-alt:hover { color: var(--ink); }
+.start-invite-alt:disabled { opacity: .6; cursor: default; }
 .profile-bar {
   display: flex; align-items: center; gap: 11px;
   padding: 10px 12px; border-radius: 18px;
@@ -1685,7 +1691,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
   <div class="start-inner">
     <div id="resume-box" class="resume hidden"></div>
 
-    <div class="start-stepper" aria-label="Etapy wejścia do gry">
+    <div id="start-stepper" class="start-stepper" aria-label="Etapy wejścia do gry">
       <div id="st-ind-1" class="st-pill on"><span class="st-n">1</span><span>Profil</span></div>
       <div id="st-ind-2" class="st-pill"><span class="st-n">2</span><span>Pokój</span></div>
     </div>
@@ -1735,8 +1741,9 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
           <button id="clear-img" class="btn btn-dark btn-sm hidden" data-act="clearImg"><i class="fa-solid fa-xmark"></i> Usuń zdjęcie</button>
         </div>
         <button id="btn-step-next" class="btn btn-pri btn-xl btn-block cta-pulse" data-act="startNext">
-          <span>Dalej</span> <i class="fa-solid fa-arrow-right"></i>
+          <span id="step-next-label">Dalej</span> <i id="step-next-arrow" class="fa-solid fa-arrow-right" aria-hidden="true"></i>
         </button>
+        <button type="button" id="start-invite-alt" class="start-invite-alt hidden" data-act="dismissInvite">Chcę założyć własny pokój / wpisać inny kod</button>
       </div>
     </div>
 
@@ -1778,13 +1785,13 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
           <input id="code-join" class="input code-input" maxlength="6" inputmode="text" autocapitalize="characters" placeholder="EKIPA" autocomplete="off" spellcheck="false" style="color:var(--lime)">
         </div>
         <button id="enter-btn" class="btn btn-go btn-xl btn-block cta-pulse" data-act="enter"><span id="enter-label">STWÓRZ POKÓJ!</span> <i class="fa-solid fa-play"></i></button>
-        <div id="enter-status-wrap" class="enter-status-wrap hidden">
-          <p id="enter-status" class="dim" style="text-align:center;font-size:13px"></p>
-          <button id="enter-cancel" class="btn btn-dark btn-xs" data-act="cancelEnter"><i class="fa-solid fa-xmark"></i> Anuluj łączenie</button>
-        </div>
       </div>
     </div>
 
+    <div id="enter-status-wrap" class="enter-status-wrap hidden">
+      <p id="enter-status" class="dim" role="status" style="text-align:center;font-size:13px"></p>
+      <button id="enter-cancel" class="btn btn-dark btn-xs" data-act="cancelEnter"><i class="fa-solid fa-xmark"></i> Anuluj łączenie</button>
+    </div>
     <p class="start-foot">CZÓŁKO 1.1 • działa w przeglądarce — wystarczy kod pokoju</p>
   </div>
 </section>
@@ -2442,6 +2449,26 @@ function validateRoomCode(raw) {
     return { ok: false, code: '', err: 'Nieprawidłowy kod pokoju (3–6 znaków).' };
   }
   return { ok: true, code: compact, err: '' };
+}
+
+function roomParamKeys(params) {
+  return Array.from(params.keys()).filter(key => key.toLowerCase() === 'room');
+}
+
+function readInviteRoom(params) {
+  const [key] = roomParamKeys(params);
+  return key === undefined ? null : validateRoomCode(params.get(key));
+}
+
+function buildInviteLink(href, code) {
+  try {
+    const url = new URL(href);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('room', code);
+    return url.href;
+  } catch { return ''; }
 }
 
 function validateNickInput(raw) {
@@ -3785,6 +3812,12 @@ function mkPlayer(info, id) {
 }
 
 function setEnterBusy(on, txt = '') {
+  $('#btn-step-next').disabled = on;
+  $('#start-invite-alt').disabled = on;
+  $('#step-next-label').textContent = ui.inviteCode
+    ? (on ? 'Łączę…' : `DOŁĄCZ DO POKOJU ${ui.inviteCode} ▶`)
+    : 'Dalej';
+  $('#step-next-arrow').classList.toggle('hidden', Boolean(ui.inviteCode));
   $('#enter-btn').disabled = on;
   $('#enter-label').textContent = on ? 'Łączę…' : (ui.authMode === 'create' ? 'STWÓRZ POKÓJ!' : 'DOŁĄCZ!');
   $('#enter-status').textContent = txt;
@@ -4029,6 +4062,7 @@ function finishJoin() {
   try {
     const u = new URL(location.href);
     if (u.protocol.startsWith('http')) {
+      for (const key of roomParamKeys(u.searchParams)) u.searchParams.delete(key);
       u.searchParams.set('room', net.code);
       history.replaceState(null, '', u);
     }
@@ -6354,7 +6388,7 @@ function flashMe(k) {
 
 /* ---------- EKRAN STARTOWY (DWUETAPOWY: 1. PROFIL -> 2. POKÓJ) ---------- */
 function setStartStep(step, animate = true) {
-  const next = step === 2 ? 2 : 1;
+  const next = step === 2 && !ui.inviteCode ? 2 : 1;
   const prev = ui.startStep;
   ui.startStep = next;
   const s1 = $('#start-step-1');
@@ -6379,19 +6413,23 @@ function setStartStep(step, animate = true) {
   renderStart();
   if (!show1) {
     const focusEl = ui.authMode === 'join' ? $('#code-join') : $('#code-create');
-    if (focusEl && !ui.inviteCode) setTimeout(() => focusEl.focus(), 60);
+    if (focusEl) setTimeout(() => focusEl.focus(), 60);
   } else {
     setTimeout(() => { const n = $('#nick'); if (n) n.focus(); }, 60);
   }
 }
 
-function goToStartStep2() {
+function submitStartProfile() {
+  if (net.busy) return;
   if (!readNick()) {
     flashBtn($('#btn-step-next'), false);
-    return false;
+    return;
+  }
+  if (ui.inviteCode) {
+    enterRoom('join', ui.inviteCode);
+    return;
   }
   setStartStep(2, true);
-  return true;
 }
 
 function renderStart() {
@@ -6403,7 +6441,9 @@ function renderStart() {
   $('#clear-img').classList.toggle('hidden', !profile.img);
 
   // Etapy (1 Profil -> 2 Pokój)
-  const isStep2 = ui.startStep === 2;
+  const hasInvite = Boolean(ui.inviteCode);
+  const isStep2 = !hasInvite && ui.startStep === 2;
+  $('#start-stepper').classList.toggle('hidden', hasInvite);
   $('#start-step-1').classList.toggle('hidden', isStep2);
   $('#start-step-2').classList.toggle('hidden', !isStep2);
   const ind1 = $('#st-ind-1');
@@ -6414,13 +6454,9 @@ function renderStart() {
     ind2.classList.toggle('on', isStep2);
   }
 
-  // Chip zaproszenia w Kroku 1 (gdy wejście z ?room=KOD)
-  const invChip = $('#invite-room-chip');
-  const invCode = $('#invite-room-code');
-  if (invChip && invCode) {
-    invChip.classList.toggle('hidden', !ui.inviteCode);
-    if (ui.inviteCode) invCode.textContent = ui.inviteCode;
-  }
+  $('#invite-room-chip').classList.toggle('hidden', !hasInvite);
+  $('#invite-room-code').textContent = ui.inviteCode;
+  $('#start-invite-alt').classList.toggle('hidden', !hasInvite);
 
   // Kompaktowy pasek profilu w Kroku 2
   const s2Av = $('#step2-av');
@@ -6435,9 +6471,9 @@ function renderStart() {
   if (!$('#code-create').value || !validateRoomCode($('#code-create').value).ok) {
     $('#code-create').value = randCode();
   }
-  setEnterBusy(net.busy);
+  setEnterBusy(net.busy, net.busy ? $('#enter-status').textContent : '');
 
-  const ses = readValidSession(6 * 3600e3);
+  const ses = hasInvite ? null : readValidSession(6 * 3600e3);
   const rb = $('#resume-box');
   if (ses) {
     rb.classList.remove('hidden');
@@ -6550,15 +6586,15 @@ function doEnter() {
   });
 });
 $('#nick').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); goToStartStep2(); }
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitStartProfile(); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter') return;
+  if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return;
   if ($('#scr-start').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
   const tag = document.activeElement && document.activeElement.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
   e.preventDefault();
-  if (ui.startStep === 1) goToStartStep2();
+  if (ui.inviteCode || ui.startStep === 1) submitStartProfile();
   else doEnter();
 });
 $('#word-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); A.addWord(); } });
@@ -6876,8 +6912,19 @@ const A = {
     av.classList.remove('bump'); void av.offsetWidth; av.classList.add('bump');
   },
   clearImg() { profile.img = null; saveProfile(); renderStart(); },
-  startNext() { goToStartStep2(); },
+  startNext() { submitStartProfile(); },
   startBack() { setStartStep(1, true); },
+  dismissInvite() {
+    if (net.busy) return;
+    ui.inviteCode = '';
+    ui.authMode = 'create';
+    try {
+      const url = new URL(location.href);
+      for (const key of roomParamKeys(url.searchParams)) url.searchParams.delete(key);
+      history.replaceState(history.state, '', url);
+    } catch {}
+    setStartStep(1);
+  },
   lobbyCat(b) {
     const c = b.dataset.c === 'local' ? 'local' : 'online';
     if (ui.lobbyCat === c) return;
@@ -6988,11 +7035,7 @@ const A = {
     const v = validateRoomCode(net.code);
     if (!v.ok) { toast('Nieprawidłowy kod pokoju.', 'err'); return; }
     const validCode = v.code;
-    let link = '';
-    try {
-      const u = new URL(location.href);
-      if (u.protocol.startsWith('http')) { u.search = ''; u.hash = ''; u.searchParams.set('room', validCode); link = u.toString(); }
-    } catch {}
+    const link = buildInviteLink(location.href, validCode);
     const qrPayload = link || validCode;
     const qrSvg = QRGen.toSvg(qrPayload);
     const shareText = `Wbijaj na ${APP_NAME}! Kod pokoju: ${validCode}`;
@@ -7019,9 +7062,16 @@ const A = {
     };
     const linkBtn = $('#inv-copy-link');
     if (linkBtn && link) {
-      linkBtn.onclick = e => {
-        const ok = copyTextFallback(`${shareText}\n${link}`);
-        flashBtn(e.currentTarget, ok);
+      linkBtn.onclick = async () => {
+        let ok = false;
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(link);
+            ok = true;
+          }
+        } catch {}
+        if (!ok) ok = copyTextFallback(link);
+        flashBtn(linkBtn, ok);
         toast(ok ? `Skopiowano link zaproszenia (${validCode}) 🔗` : 'Nie udało się skopiować linku.', ok ? 'ok' : 'err');
       };
     }
@@ -7427,19 +7477,15 @@ window.addEventListener('pagehide', () => {
   applyAppView(ui.appView, false);
   CryptoGuard.init();
   try {
-    const rawRoom = new URL(location.href).searchParams.get('room');
-    if (rawRoom) {
-      const v = validateRoomCode(rawRoom);
-      if (v.ok) {
-        ui.inviteCode = v.code;
-        ui.authMode = 'join';
-        $('#code-join').value = v.code;
-      } else {
-        toast('Link zawiera nieprawidłowy kod pokoju (wymagane 3–6 znaków).', 'warn', 3400);
-      }
+    const invite = readInviteRoom(new URL(location.href).searchParams);
+    if (invite?.ok) {
+      ui.inviteCode = invite.code;
+    } else if (invite) {
+      toast('Link zawiera nieprawidłowy kod pokoju (wymagane 3–6 znaków).', 'warn', 3400);
     }
   } catch {}
   renderStart();
+  if (ui.inviteCode) return;
 
   const ses = readValidSession(15 * 60e3);
   if (ses && ses.pid === pid && profile.nick && !ui.inviteCode) {
