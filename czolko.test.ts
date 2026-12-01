@@ -269,45 +269,289 @@ test('computeDiscordGridLayout centers 5 players as 3 top + 2 bottom and scales 
   assert.deepEqual(res(9), { cols: 4, rows: 3 });
 });
 
-test('computeVadDecision debounces speaking status and shouldBePolitePeer breaks glare deterministically', () => {
-  const vadMatch = inlineScript.match(/function computeVadDecision\([\s\S]*?\n\}/);
+test('shouldBePolitePeer breaks WebRTC offer glare deterministically', () => {
   const politeMatch = inlineScript.match(/function shouldBePolitePeer\([\s\S]*?\n\}/);
-  assert.ok(vadMatch && politeMatch, 'VAD and polite peer helpers should exist');
-  const ctx = vm.createContext({ DC_VAD_THRESHOLD: 0.032, DC_VAD_HOLD_MS: 220, String });
-  const api = vm.runInContext(`${vadMatch[0]}\n${politeMatch[0]}\n({ computeVadDecision, shouldBePolitePeer });`, ctx);
-
-  // Silent start -> stays false
-  assert.equal(api.computeVadDecision(0.01, false, 1000, 0).speaking, false);
-  // Loud voice -> immediately true
-  const on = api.computeVadDecision(0.08, false, 1000, 0);
-  assert.equal(on.speaking, true);
-  assert.equal(on.lastAboveTs, 1000);
-  // Brief 120ms dip -> stays true due to ~220ms debounce hold
-  assert.equal(api.computeVadDecision(0.005, true, 1120, on.lastAboveTs).speaking, true);
-  // 250ms silence -> turns false
-  assert.equal(api.computeVadDecision(0.005, true, 1250, on.lastAboveTs).speaking, false);
-
-  // Exactly one side of any peer pair is polite
-  assert.notEqual(api.shouldBePolitePeer('p_alpha', 'p_beta'), api.shouldBePolitePeer('p_beta', 'p_alpha'));
+  assert.ok(politeMatch);
+  const shouldBePolitePeer = vm.runInNewContext(politeMatch[0] + '\nshouldBePolitePeer;');
+  assert.equal(shouldBePolitePeer('p_alpha', 'p_beta'), false);
+  assert.equal(shouldBePolitePeer('p_beta', 'p_alpha'), true);
 });
 
-test('Tryb Discord WebRTC P2P signaling, 480p/20fps caps, VAD audio isolation, and cleanup are wired', () => {
+test('Tryb Discord keeps camera controls and muted video, without microphone UI or capture', () => {
   assert.match(html, /class="mode discord"/);
   assert.match(html, /id="scr-discord"/);
   assert.match(html, /aspect-ratio:\s*16\s*\/\s*9/);
-  assert.match(html, /data-act="startDiscord"|data-act="dcToggleCam"/);
-  assert.match(html, /data-act="dcToggleMic"/);
+  assert.match(html, /data-act="dcToggleCam"/);
   assert.match(html, /data-act="dcPickCam"/);
+  assert.doesNotMatch(html, /dcToggleMic|dc-btn-mic|dc-mic-ic|dcVadLoop|dcStopMic/);
+  assert.match(inlineScript, /<video class="dc-video" autoplay playsinline muted>/);
   assert.match(inlineScript, /\$\{net\.base\}\/rtc/);
   assert.match(inlineScript, /stun:stun\.l\.google\.com:19302/);
-  assert.match(inlineScript, /width:\s*\{\s*ideal:\s*640/);
-  assert.match(inlineScript, /height:\s*\{\s*ideal:\s*360/);
-  assert.match(inlineScript, /frameRate:\s*\{\s*ideal:\s*20/);
   assert.match(inlineScript, /t:\s*'cam_off'/);
   assert.match(inlineScript, /function dcStopAllMedia\(/);
   assert.match(inlineScript, /t\.stop\(\)/);
   // Self mirror only on .is-me .dc-video
   assert.match(html, /\.dc-tile\.is-me\s+\.dc-video\s*\{\s*transform:\s*scaleX\(-1\)/);
+});
+
+const discordCore = inlineScript.match(/const DC_RTC_CONFIG =[\s\S]*?(?=function renderDiscord\()/);
+assert.ok(discordCore);
+
+type DiscordDraw = { id: string; ids: string[]; winnerId: string; startedAt: number; hostEpoch: number };
+type DiscordVs = { active: boolean; p1: string; p2: string };
+type DiscordSuccess = { id: string; pid: string; wid: string; word: string; startedAt: number; hostEpoch: number };
+
+test('Discord hides the current viewer’s word and tooltip in every tile layout', () => {
+  const word = { t: 'Tajne hasło', c: 'Kategoria' };
+  const lookups: string[] = [];
+  const dcTileWord = vm.runInNewContext(discordCore[0] + '\ndcTileWord;', {
+    wordById: (wid: string) => {
+      lookups.push(wid);
+      return wid === 'secret' ? word : null;
+    }
+  });
+  const tile = { id: 'guesser', wid: 'secret' };
+  assert.deepEqual(structuredClone(dcTileWord(tile, 'guesser')), {
+    word: null, text: '??? / Twoje hasło', title: '', waiting: false
+  });
+  assert.deepEqual(lookups, []);
+  assert.deepEqual(structuredClone(dcTileWord(tile, 'other')), {
+    word, text: 'Tajne hasło', title: 'Tajne hasło (Kategoria)', waiting: false
+  });
+  assert.equal(dcTileWord({ ...tile, wid: null }, 'other').waiting, true);
+});
+
+test('Discord animates existing tiles between Grid, Spotlight and VS', t => {
+  const RM = { matches: false };
+  const dcApplyLayout = vm.runInNewContext(discordCore[0] + '\ndcApplyLayout;', { RM });
+  const classes = () => {
+    const values = new Set<string>();
+    return {
+      contains: (name: string) => values.has(name),
+      toggle: (name: string, on: boolean) => on ? values.add(name) : values.delete(name)
+    };
+  };
+  const grid = { dataset: { spotlight: '' }, classList: classes(), style: { setProperty() {} }, animate() {} };
+  const tiles = ['a', 'b', 'c'].map((pid, index) => {
+    const classList = classes();
+    const cancel = t.mock.fn();
+    return {
+      dataset: { pid }, classList, cancel, animate: t.mock.fn((_frames: Keyframe[]) => ({ cancel })),
+      getBoundingClientRect: () => {
+        const spotlight = grid.classList.contains('is-spotlight');
+        const selected = classList.contains('is-spotlight-player');
+        const vs = grid.classList.contains('is-vs');
+        const paired = classList.contains('is-vs-left') || classList.contains('is-vs-right');
+        const width = vs ? (paired ? 500 : 0) : (spotlight ? (selected ? 580 : 210) : 330);
+        return { width, height: width * 9 / 16, left: spotlight && selected ? 0 : index * 330, top: 0 };
+      }
+    };
+  });
+  const dcGrid = { ...grid, children: tiles.slice() };
+
+  dcApplyLayout(dcGrid, 'b', true);
+  assert.equal(dcGrid.dataset.spotlight, 'b');
+  assert.deepEqual(dcGrid.children, tiles);
+  assert.deepEqual(tiles.map(tile => tile.classList.contains('is-spotlight-player')), [false, true, false]);
+  assert.equal(tiles[1].animate.mock.callCount(), 1);
+  dcApplyLayout(dcGrid, 'b', true);
+  assert.equal(tiles[1].animate.mock.callCount(), 1);
+
+  dcApplyLayout(dcGrid, null, true);
+  assert.equal(tiles[1].cancel.mock.callCount(), 1);
+  assert.equal(tiles[1].animate.mock.callCount(), 2);
+  assert.equal(dcGrid.classList.contains('is-spotlight'), false);
+
+  RM.matches = true;
+  dcApplyLayout(dcGrid, 'b', true);
+  assert.equal(tiles[1].animate.mock.callCount(), 2);
+  assert.equal(tiles[1].classList.contains('is-spotlight-player'), true);
+
+  RM.matches = false;
+  const vs = { active: true, p1: 'c', p2: 'a' };
+  dcApplyLayout(dcGrid, 'b', true, vs);
+  assert.equal(dcGrid.classList.contains('is-vs'), true);
+  assert.equal(dcGrid.classList.contains('is-spotlight'), false);
+  assert.equal(tiles[2].classList.contains('is-vs-left'), true);
+  assert.equal(tiles[0].classList.contains('is-vs-right'), true);
+  dcApplyLayout(dcGrid, 'b', true);
+  assert.deepEqual(dcGrid.children, tiles);
+  assert.equal(dcGrid.classList.contains('is-vs'), false);
+  assert.equal(tiles[1].classList.contains('is-spotlight-player'), true);
+  assert.deepEqual(structuredClone(tiles[1].animate.mock.calls.at(-1)?.arguments[0]), [{ opacity: 0 }, {}]);
+});
+
+test('Discord roulette slows down, follows host timestamps and skips a finished draw', () => {
+  const S = { ts: 10_045 };
+  let monotonic = 100;
+  const { dc, dcSyncDraw, discordDrawFrame } = vm.runInNewContext(
+    discordCore[0] + '\n({ dc, dcSyncDraw, discordDrawFrame });',
+    { S, net: { amHost: false }, performance: { now: () => monotonic } }
+  );
+  const draw: DiscordDraw = { id: 'draw', ids: ['a', 'b', 'c'], winnerId: 'b', startedAt: 10_000, hostEpoch: 1 };
+  assert.equal(dcSyncDraw(draw, 1_000_000), true); // Guest clock is ahead of the Host's clock.
+  assert.equal(dc.draw.start, 55);
+  monotonic = 200;
+  assert.equal(dcSyncDraw(draw, 1_000_100), true);
+  assert.equal(dc.draw.start, 55); // An unchanged state cannot restart the effect.
+  S.ts = 12_000;
+  assert.equal(dcSyncDraw(draw, 1_000_110), false);
+  assert.equal(dcSyncDraw({ ...draw, id: 'unseen' }, 1_000_110), false);
+
+  const visited = new Set<string>();
+  let previous = 0;
+  let duration = 0;
+  for (let frame = discordDrawFrame(draw, previous); frame; frame = discordDrawFrame(draw, previous)) {
+    visited.add(frame.id);
+    assert.ok(frame.nextAt - previous > duration);
+    if (frame.nextAt === 2000) assert.notEqual(frame.id, draw.winnerId);
+    duration = frame.nextAt - previous;
+    previous = frame.nextAt;
+  }
+  assert.deepEqual(visited, new Set(draw.ids));
+  assert.equal(previous, 2000);
+  assert.equal(discordDrawFrame({ ...draw, ids: ['b'] }, 0), null);
+});
+
+test('Discord camera requests video only, including the fallback for an unavailable device', async () => {
+  const requests: Record<string, unknown>[] = [];
+  const stream = { getVideoTracks: () => [] };
+  const dcToggleCam = vm.runInNewContext(discordCore[0] + '\ndcToggleCam;', {
+    navigator: { mediaDevices: {
+      getUserMedia: async (constraints: Record<string, unknown>) => {
+        requests.push(structuredClone(constraints));
+        if (requests.length === 1) throw { name: 'OverconstrainedError' };
+        return stream;
+      }
+    } },
+    document: { querySelector: () => null },
+    CSS: { escape: (id: string) => id },
+    $: () => null,
+    pid: 'me',
+    net: { joined: false },
+    haptic: () => {},
+    toast: () => {}
+  });
+  await dcToggleCam('missing-camera');
+  const caps = {
+    width: { ideal: 640, max: 640 },
+    height: { ideal: 360, max: 360 },
+    frameRate: { ideal: 20, max: 20 }
+  };
+  assert.deepEqual(requests, [
+    { video: { ...caps, deviceId: { exact: 'missing-camera' } }, audio: false },
+    { video: caps, audio: false }
+  ]);
+});
+
+test('Discord restarts ICE after 2 seconds and keeps the existing peer and video stream', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const audioTrack = { kind: 'audio' };
+  const videoTrack = { kind: 'video', readyState: 'live' };
+  const audio = { receiver: { track: audioTrack }, direction: 'recvonly' };
+  const video = { receiver: { track: videoTrack }, direction: 'recvonly' };
+  const videoEl = { srcObject: null, play: t.mock.fn(async () => {}) };
+  const messages: { t: string }[] = [];
+  class Peer {
+    iceConnectionState = 'new';
+    signalingState = 'stable';
+    remoteDescription: { type: RTCSdpType } | null = null;
+    localDescription: { type: RTCSdpType } | null = null;
+    restarts = 0;
+    restartIce() { this.restarts++; }
+    close() { this.iceConnectionState = 'closed'; }
+    getTransceivers() { return [audio, video]; }
+    async setRemoteDescription(desc: RTCSessionDescription) {
+      this.remoteDescription = desc;
+      this.signalingState = 'have-remote-offer';
+    }
+    async setLocalDescription() {
+      this.localDescription = { type: this.signalingState === 'have-remote-offer' ? 'answer' : 'offer' };
+      this.signalingState = this.localDescription.type === 'answer' ? 'stable' : 'have-local-offer';
+    }
+  }
+  const net = { joined: true, connected: true };
+  const { dc, dcEnsurePc, dcClosePeer, dcHandleRtc, dcScheduleIceRestart } = vm.runInNewContext(
+    discordCore[0] + '\n({ dc, dcEnsurePc, dcClosePeer, dcHandleRtc, dcScheduleIceRestart });',
+    {
+      RTCPeerConnection: Peer,
+      RTCSessionDescription: class { constructor(desc: object) { Object.assign(this, desc); } },
+      MediaStream: class {
+        tracks: object[];
+        constructor(tracks: object[]) { this.tracks = tracks; }
+        getVideoTracks() { return this.tracks; }
+      },
+      setTimeout, clearTimeout, net, S: { gen: 'room' }, pid: 'me',
+      document: { querySelector: () => ({
+        querySelector: (selector: string) => selector === 'video.dc-video' ? videoEl : null,
+        classList: { toggle: () => {} }
+      }) },
+      CSS: { escape: (id: string) => id },
+      pub: (_topic: string, message: { t: string }) => messages.push(message)
+    }
+  );
+  dc.active = true;
+  const entry = dcEnsurePc('peer');
+  const { pc } = entry;
+  const setIceState = (state: string) => {
+    pc.iceConnectionState = state;
+    pc.oniceconnectionstatechange();
+  };
+  await dcHandleRtc({ t: 'offer', from: 'peer', to: 'me', sdp: { type: 'offer' } });
+  assert.equal(audio.direction, 'inactive');
+  assert.equal(video.direction, 'recvonly');
+  assert.equal(messages.at(-1)?.t, 'answer');
+
+  pc.ontrack({ track: audioTrack });
+  assert.equal(dc.remoteStreams.peer, undefined);
+  pc.ontrack({ track: videoTrack, streams: [{ tracks: [videoTrack, audioTrack] }] });
+  const stream = dc.remoteStreams.peer;
+  assert.deepEqual(Array.from(stream.tracks), [videoTrack]);
+  assert.equal(videoEl.srcObject, stream);
+
+  setIceState('disconnected');
+  t.mock.timers.tick(1000);
+  setIceState('failed');
+  t.mock.timers.tick(999);
+  assert.equal(pc.restarts, 0);
+  t.mock.timers.tick(1);
+  assert.equal(pc.restarts, 1);
+  await pc.onnegotiationneeded();
+  assert.equal(messages.at(-1)?.t, 'offer');
+  dc.camOn = true;
+  dc.localCamStream = stream;
+  await dcHandleRtc({ t: 'hello', from: 'peer', cam: true });
+  assert.equal(dcEnsurePc('peer'), entry);
+  assert.equal(dc.remoteStreams.peer, stream);
+  assert.equal(videoEl.srcObject, stream);
+  assert.equal(videoEl.play.mock.callCount(), 1);
+  dcScheduleIceRestart('peer', entry);
+  t.mock.timers.tick(2000);
+  assert.equal(pc.restarts, 1);
+
+  setIceState('connected');
+  setIceState('disconnected');
+  t.mock.timers.tick(1000);
+  setIceState('completed');
+  t.mock.timers.tick(2000);
+  assert.equal(pc.restarts, 1);
+
+  setIceState('failed');
+  net.connected = false;
+  t.mock.timers.tick(2000);
+  assert.equal(pc.restarts, 1);
+  net.connected = true;
+  dcScheduleIceRestart('peer', entry);
+  t.mock.timers.tick(2000);
+  assert.equal(pc.restarts, 2);
+
+  setIceState('connected');
+  setIceState('disconnected');
+  dcClosePeer('peer');
+  t.mock.timers.tick(2000);
+  assert.equal(pc.restarts, 2);
+  assert.equal(pc.iceConnectionState, 'closed');
+  assert.equal(dc.pcs.peer, undefined);
 });
 
 test('two-step start screen validation and Online/Local Lobby panel logic work cleanly', () => {
@@ -438,7 +682,7 @@ test('new rooms enable turn order and the Live grid follows the next available t
   assert.deepEqual(queue, ['offline', 'next', 'later', 'me']);
 });
 
-function liveGuessFixture() {
+function liveGuessFixture(variant = 'live', now = Date.now) {
   const player = (id: string, on = true, mode = 'live', wid: string | null = null) =>
     ({ id, on, mode, wid, nick: id, av: '😎', score: 0, ok: 0, pass: 0 });
   const guesser = player('guesser', true, 'live', 'secret');
@@ -447,27 +691,39 @@ function liveGuessFixture() {
     offline: player('offline', false)
   };
   const S = {
-    gen: 'room', hostId: 'host', players, rules: { noOwn: true, passMinus: true },
+    gen: 'room', hostId: 'host', hostEpoch: 1, ts: now(), players,
+    rules: { noOwn: true, passMinus: true, liveRandomOrder: false },
+    dcVs: null as DiscordVs | null,
+    discordRound: undefined as number | undefined,
     words: [{ id: 'secret', t: 'Tajne', by: 'host' }, { id: 'new', t: 'Nowe', by: 'host' }],
     hist: [] as { r: string; pid: string; w: string }[], used: ['secret'],
     live: {
-      on: true, base: {}, order: ['guesser', 'offline', 'first', 'second'], turnIdx: 0,
+      on: true, variant, started: 1000, base: {}, order: ['guesser', 'offline', 'first', 'second'], turnIdx: 0,
       settings: { randomOrder: true },
+      discordLayout: undefined as 'grid' | 'spotlight' | undefined,
+      discordDraw: undefined as DiscordDraw | undefined,
+      discordSuccess: undefined as DiscordSuccess | null | undefined,
       guessing: null as null | { pid: string; wid: string; startedAt: number; votes: Record<string, string> },
       lastGuessMiss: undefined as undefined | { nick: string; startedAt: number }
     }
   };
   const functions = ['hostApply', 'reconcileLiveGuess', 'countLiveGuessVotes', 'record', 'drawFor',
-    'advanceTurnToOnline', 'removeFromTurnOrder', 'ensureTurnOrderIntegrity', 'checkLiveEmpty', 'emptyLiveState', 'hostEndLive'];
+    'advanceTurnToOnline', 'removeFromTurnOrder', 'ensureTurnOrderIntegrity', 'checkLiveEmpty', 'emptyLiveState',
+    'hostEndLive', 'hostStartLive', 'discordGuesserId', 'discordDrawInProgress', 'hostDrawDiscordGuesser',
+    'discordVsPair', 'discordVsStarter', 'discordActiveGuesser', 'startLiveGuess', 'hostAcceptDiscordGuess',
+    'hostResumeDiscordSuccess', 'shuffleArray'];
   const body = functions.map(name => {
     const match = inlineScript.match(new RegExp(`^function ${name}\\([\\s\\S]*?^\\}`, 'm'));
     assert.ok(match, name);
     return match[0];
   }).join('\n');
-  const { hostApply, hostEndLive } = vm.runInNewContext(`${body}\n({ hostApply, hostEndLive });`, {
-    S, pid: 'host', net: { playerTokens: {}, lastSeen: {}, lastGuessStart: 0 },
+  const timers: { run: () => void; delay: number }[] = [];
+  const { hostApply, hostEndLive, hostStartLive, discordGuesserId, hostResumeDiscordSuccess } = vm.runInNewContext(discordCore[0] + '\n' + body +
+    '\n({ hostApply, hostEndLive, hostStartLive, discordGuesserId, hostResumeDiscordSuccess });', {
+    S, pid: 'host', Date: { now }, net: { amHost: true, playerTokens: {}, lastSeen: {}, lastGuessStart: 0 }, ui: {},
+    setTimeout: (run: () => void, delay: number) => timers.push({ run, delay }),
     checkRateLimit: () => true, hostOnly: () => true, markDirty: () => {}, hostPublish: () => {},
-    rand: () => 0,
+    rand: () => 0, rid: () => 'draw-' + now(), fillMissing: () => {}, toast: () => {}, showRoundIntro: () => {},
     wordById: (wid: string) => S.words.find(w => w.id === wid),
     freeWord: (p: typeof guesser) => { p.wid = null; }
   });
@@ -478,8 +734,193 @@ function liveGuessFixture() {
     return S.live.guessing.startedAt;
   };
   const vote = (from: string, value: string, startedAt: number) => send('guessVote', from, { vote: value, startedAt });
-  return { S, guesser, players, send, start, vote, hostEndLive };
+  return { S, guesser, players, send, start, vote, hostEndLive, hostStartLive, discordGuesserId, timers, hostResumeDiscordSuccess };
 }
+
+test('the initial Discord turn queue shuffles online players and the next draw selects another player', () => {
+  const { S, hostStartLive, send } = liveGuessFixture('discord');
+  S.rules.liveRandomOrder = true;
+  hostStartLive('discord');
+  const order = Array.from(S.live.order);
+  assert.deepEqual(order, ['host', 'first', 'second', 'guesser']);
+  send('dcDraw', 'host');
+  assert.equal(S.live.order[S.live.turnIdx], 'guesser');
+  assert.deepEqual(Array.from(S.live.order).filter(id => id !== 'offline'), order);
+  assert.deepEqual(Array.from(S.live.discordDraw!.ids), ['guesser', 'host', 'first', 'second']);
+});
+
+test('Discord Host confirms once, reveals the old word for 2.5 seconds and then draws a new word and turn', () => {
+  let now = 10_000;
+  const { S, guesser, send, timers } = liveGuessFixture('discord', () => now);
+  const correct = { target: 'guesser', round: S.live.started, wid: 'secret' };
+  send('dcCorrect', 'host', { ...correct, round: 1 });
+  send('dcCorrect', 'host', { ...correct, wid: 'stale' });
+  send('dcCorrect', 'guesser', correct);
+  send('res', 'guesser', { ...correct, r: 'ok' });
+  assert.equal(guesser.score, 0);
+
+  send('dcVsStart', 'guesser', { round: correct.round, p1: 'guesser', p2: 'first' });
+  send('dcCorrect', 'host', correct);
+  send('dcCorrect', 'host', correct);
+  send('dcDraw', 'host');
+  assert.equal(guesser.score, 1);
+  assert.equal(guesser.wid, 'secret');
+  assert.equal(S.dcVs, null);
+  assert.equal(S.hist.length, 1);
+  assert.equal(S.live.discordSuccess?.word, 'Tajne');
+  assert.equal(S.live.discordDraw, undefined);
+  assert.deepEqual(timers.map(timer => timer.delay), [2500]);
+
+  now += 2500;
+  timers[0].run();
+  timers[0].run();
+  assert.equal(S.live.discordSuccess, null);
+  assert.equal(guesser.wid, 'new');
+  assert.equal(guesser.score, 1);
+  assert.equal((S.live.discordDraw as DiscordDraw | undefined)?.winnerId, 'first');
+});
+
+test('Discord peer votes require a majority and a resumed Host completes the same result once', () => {
+  let now = 10_000;
+  const { S, guesser, players, send, vote, timers, hostResumeDiscordSuccess } = liveGuessFixture('discord', () => now);
+  players.host.mode = 'live';
+  send('dcCorrect', 'first', { target: 'guesser', round: S.live.started, wid: 'secret' });
+  send('dcCorrect', 'first', { target: 'guesser', round: S.live.started, wid: 'secret' });
+  assert.equal(guesser.score, 0);
+  assert.ok(S.live.guessing);
+  const at = S.live.guessing.startedAt;
+  vote('offline', 'ok', at);
+  assert.equal(guesser.score, 0);
+  vote('second', 'ok', at);
+  assert.equal(guesser.score, 1);
+  assert.equal(S.live.guessing, null);
+
+  S.hostEpoch++;
+  S.ts = now + 800;
+  now = 2000;
+  hostResumeDiscordSuccess();
+  assert.deepEqual(timers.map(timer => timer.delay), [2500, 1700]);
+  timers[0].run();
+  assert.ok(S.live.discordSuccess);
+  now += 1700;
+  timers[1].run();
+  assert.equal(S.live.discordSuccess, null);
+  assert.equal(guesser.score, 1);
+  assert.equal(guesser.wid, 'new');
+});
+
+test('only the Host draws an online Discord guesser and duplicate draws cannot change the result', () => {
+  let now = 10_000;
+  const { S, players, send, discordGuesserId } = liveGuessFixture('discord', () => now);
+  players.first.wid = 'new';
+  send('dcDraw', 'first');
+  assert.equal(S.live.discordDraw, undefined);
+  send('dcDraw', 'host');
+  const initial = S.live.discordDraw as DiscordDraw | undefined;
+  assert.ok(initial);
+  assert.deepEqual(Array.from(initial.ids), ['guesser', 'first', 'second']);
+  assert.equal(initial.winnerId, 'first');
+  assert.equal(discordGuesserId(S.live, players), 'first');
+  send('dcDraw', 'host');
+  send('nextTurn', 'first');
+  send('guessStart', 'first');
+  assert.equal(S.live.discordDraw, initial);
+  assert.equal(discordGuesserId(S.live, players), 'first');
+  assert.equal(S.live.guessing, null);
+
+  now += 2000;
+  send('guessStart', 'first');
+  send('dcDraw', 'host');
+  assert.equal(S.live.discordDraw, initial); // An active guess cannot be interrupted.
+  S.live.guessing = null;
+  S.live.settings.randomOrder = false;
+  send('dcDraw', 'host');
+  assert.notEqual(S.live.discordDraw, initial);
+  assert.equal(discordGuesserId(S.live, players), 'guesser');
+});
+
+test('only the Host changes the shared view in a Discord round', () => {
+  const { S, send } = liveGuessFixture('discord');
+  send('dcLayout', 'first', { view: 'grid' });
+  send('dcLayout', 'host', { view: 'invalid' });
+  assert.equal(S.live.discordLayout, undefined);
+  send('dcLayout', 'host', { view: 'grid' });
+  assert.equal(S.live.discordLayout, 'grid');
+  send('dcLayout', 'host', { view: 'spotlight' });
+  assert.equal(S.live.discordLayout, 'spotlight');
+
+  const local = liveGuessFixture();
+  local.send('dcLayout', 'host', { view: 'grid' });
+  assert.equal(local.S.live.discordLayout, undefined);
+});
+
+test('Discord VS validates the round and pair, lets only the Host or guesser start, and preserves the layout choice', () => {
+  const { S, send } = liveGuessFixture('discord');
+  const pair = { p1: 'guesser', p2: 'first', round: S.live.started };
+  send('dcLayout', 'host', { view: 'grid' });
+  send('dcVsStart', 'second', pair);
+  send('dcVsStart', 'guesser', { ...pair, p2: 'offline' });
+  send('dcVsStart', 'guesser', { ...pair, p2: 'guesser' });
+  send('dcVsStart', 'host', { ...pair, p1: 'host' });
+  send('dcVsStart', 'host', { ...pair, round: 1 });
+  assert.equal(S.dcVs, null);
+
+  send('dcVsStart', 'guesser', pair);
+  assert.deepEqual(structuredClone(S.dcVs), { active: true, p1: 'guesser', p2: 'first' });
+  send('dcVsStart', 'host', { ...pair, p2: 'second' });
+  send('dcVsEnd', 'second', pair);
+  send('dcVsEnd', 'host', { ...pair, p2: 'second' });
+  send('nextTurn', 'guesser');
+  send('dcLayout', 'host', { view: 'spotlight' });
+  assert.deepEqual(structuredClone(S.dcVs), { active: true, p1: 'guesser', p2: 'first' });
+  assert.equal(S.live.order[S.live.turnIdx], 'guesser');
+  assert.equal(S.live.discordLayout, 'grid');
+  send('dcVsEnd', 'first', pair);
+  assert.equal(S.dcVs, null);
+  assert.equal(S.live.discordLayout, 'grid');
+});
+
+test('Discord VS clears when someone leaves or the round ends', () => {
+  const { S, send, hostEndLive } = liveGuessFixture('discord');
+  const pair = { p1: 'guesser', p2: 'first', round: S.live.started };
+  send('dcVsStart', 'host', pair);
+  assert.ok(S.dcVs);
+  send('exit', 'first');
+  assert.equal(S.dcVs, null);
+  send('dcVsStart', 'host', { ...pair, p2: 'second' });
+  assert.ok(S.dcVs);
+  hostEndLive();
+  assert.equal(S.dcVs, null);
+
+  const local = liveGuessFixture();
+  local.send('dcVsStart', 'host', { ...pair, round: local.S.live.started });
+  assert.equal(local.S.dcVs, null);
+
+  const idle = liveGuessFixture('discord');
+  idle.players.host.mode = 'live';
+  idle.S.live.settings.randomOrder = false;
+  idle.send('dcVsStart', 'host', { p1: 'host', p2: 'first', round: idle.S.live.started });
+  assert.deepEqual(structuredClone(idle.S.dcVs), { active: true, p1: 'host', p2: 'first' });
+});
+
+test('Discord round numbers count sessions started in the same room', () => {
+  const { S, send, hostStartLive, hostEndLive } = liveGuessFixture();
+  send('dcDraw', 'host');
+  assert.equal(S.live.discordDraw, undefined);
+  hostStartLive('discord');
+  assert.equal(S.discordRound, 1);
+  hostEndLive();
+  hostStartLive('live');
+  assert.equal(S.discordRound, 1);
+  hostEndLive();
+  hostStartLive('discord');
+  assert.equal(S.discordRound, 2);
+
+  const legacy = liveGuessFixture('discord');
+  legacy.hostEndLive();
+  legacy.hostStartLive('discord');
+  assert.equal(legacy.S.discordRound, 2);
+});
 
 test('guessStart accepts a Live player with a word and protects an active guess', () => {
   const { S, send, start } = liveGuessFixture();

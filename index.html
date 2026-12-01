@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090616">
-<meta name="application-name" content="CZÓŁKO 1.1">
-<meta name="description" content="CZÓŁKO 1.1 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
-<meta property="og:title" content="CZÓŁKO 1.1 — Imprezowa Gra Ekipy">
-<meta property="og:description" content="CZÓŁKO 1.1 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
-<meta name="version" content="1.1">
-<title>CZÓŁKO 1.1 — Imprezowa Gra Ekipy</title>
+<meta name="application-name" content="CZÓŁKO 1.2.0">
+<meta name="description" content="CZÓŁKO 1.2.0 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
+<meta property="og:title" content="CZÓŁKO 1.2.0 — Imprezowa Gra Ekipy">
+<meta property="og:description" content="CZÓŁKO 1.2.0 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
+<meta name="version" content="1.2.0">
+<title>CZÓŁKO 1.2.0 — Imprezowa Gra Ekipy</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* ==========================================================================
-   CZÓŁKO 1.1 — DESIGN SYSTEM (Dark / Neon, Mobile-first, Safe Area)
+   CZÓŁKO 1.2.0 — DESIGN SYSTEM (Dark / Neon, Mobile-first, Safe Area)
    Paleta: fiolet • róż • cyan • lime  |  Animacje: transform + opacity
    ========================================================================== */
 :root {
@@ -1252,30 +1252,35 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 .note-hist { display: flex; flex-direction: column; gap: 5px; max-height: 130px; overflow-y: auto; }
 .note-hist-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #08051a; border: 1px solid #261f58; border-radius: 10px; padding: 5px 8px; font-size: 12px; }
 
-/* ---------- TRYB DISCORD / KAMERA (SIATKA 16:9 + WEBRTC + VAD) ---------- */
+/* ---------- TRYB DISCORD / KAMERA (SIATKA 16:9 + WEBRTC) ---------- */
 #scr-discord {
   background: radial-gradient(120% 90% at 50% 0%, #1d144d 0%, #090616 62%);
 }
-.dc-top {
+#scr-discord .dc-top {
   flex-wrap: wrap;
   gap: 8px;
+  backdrop-filter: none;
+}
+.dc-round {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border: 1px solid #536087;
+  border-radius: 999px;
+  background: #23284c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
 }
 .dc-top-controls {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
 }
+#dc-turn-bar .turn-cta { flex-wrap: wrap; }
 .dc-top .btn-dc-on {
   background: linear-gradient(135deg, #10a36f, #3cf0a5);
   color: #052116;
   border: 1px solid #8ff8cb;
   --sd: #07593c;
   --gl: rgba(60, 240, 165, .55);
-}
-.dc-top .btn-dc-vad-on {
-  background: linear-gradient(135deg, #22d3ee, #3cf0a5);
-  color: #052116;
-  border: 1px solid #a8fff0;
-  --sd: #0c6270;
-  --gl: rgba(34, 211, 238, .5);
 }
 .dc-stage {
   flex: 1;
@@ -1285,6 +1290,7 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   overscroll-behavior: contain;
   padding: 24px calc(16px + var(--safe-r)) 32px calc(16px + var(--safe-l));
   position: relative;
+  container-type: inline-size;
 }
 .dc-feed-bar {
   display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
@@ -1321,25 +1327,94 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   min-width: 220px;
   aspect-ratio: 16 / 9;
   border-radius: 20px;
-  border: 2.5px solid var(--line-hi);
+  border: 2.5px solid hsl(var(--dc-tile-hue, 260) 82% 67%);
   background: linear-gradient(155deg, #1b1444, #0d0824);
   box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .72), inset 0 1px 0 rgba(255, 255, 255, .12);
-  transition: border-color .22s ease, box-shadow .22s ease, transform .25s var(--ease-out), opacity .25s ease;
+  transition: opacity .25s ease;
+  transform-origin: top left;
   overflow: visible;
 }
-.dc-tile.is-off { opacity: .52; filter: grayscale(.35); }
-.dc-tile.is-me { border-color: rgba(255, 79, 163, .65); }
+.dc-grid.is-spotlight {
+  --dc-spot-cols: 2;
+  --dc-spot-peer-track: 21fr;
+  display: grid;
+  grid-template-columns: minmax(0, 58fr) repeat(var(--dc-spot-cols), minmax(0, var(--dc-spot-peer-track)));
+  align-items: start;
+}
+.dc-grid.is-spotlight[data-spotlight-count="2"] {
+  --dc-spot-cols: 1;
+  --dc-spot-peer-track: 42fr;
+}
+.dc-grid.is-spotlight[data-spotlight-count="1"] {
+  --dc-spot-cols: 1;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 860px;
+}
+.dc-grid:is(.is-spotlight, .is-vs) > .dc-tile {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+.dc-grid.is-spotlight > .is-spotlight-player {
+  grid-column: 1;
+  grid-row: 1 / span var(--dc-spot-rows);
+}
+.dc-grid.is-spotlight .dc-tile:not(.is-spotlight-player) .dc-av {
+  --dc-compact-avatar: clamp(42px, 6cqw, 80px);
+  width: var(--dc-compact-avatar);
+  height: var(--dc-compact-avatar);
+  font-size: 30px;
+}
+.dc-grid.is-spotlight .dc-tile:not(.is-spotlight-player) .dc-score-badge {
+  top: 6px; right: 6px; padding: 3px 6px;
+}
+.dc-grid.is-spotlight .dc-tile:not(.is-spotlight-player) .dc-pts { font-size: 16px; }
+.dc-grid.is-spotlight .dc-tile:not(.is-spotlight-player) .dc-judge { top: 6px; left: 6px; gap: 4px; }
+.dc-grid.is-spotlight .dc-tile:not(.is-spotlight-player) .dc-jbtn {
+  width: 27px; height: 27px; border-radius: 9px; font-size: 12px;
+}
+.dc-grid.is-spotlight .dc-tile:not(.is-spotlight-player) .dc-word-pill {
+  min-width: 0; max-width: calc(100% - 12px); padding: 5px 10px; font-size: 14px;
+}
+@container (max-width: 740px) {
+  .dc-grid.is-spotlight { grid-template-columns: repeat(var(--dc-spot-cols), minmax(0, 1fr)); }
+  .dc-grid.is-spotlight > .is-spotlight-player {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+.dc-grid.is-vs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  margin-block: auto;
+}
+.dc-grid.is-vs > .dc-tile:not(.is-vs-left, .is-vs-right) { display: none; }
+.dc-grid.is-vs > .is-vs-left { grid-area: 1 / 1; }
+.dc-grid.is-vs > .is-vs-right { grid-area: 1 / 2; }
+.dc-grid.is-vs::after {
+  content: 'VS';
+  position: absolute;
+  left: 50%; top: calc(50% - 6px); z-index: 8;
+  translate: -50% -50%;
+  padding: clamp(4px, 1cqw, 12px) clamp(6px, 1.6cqw, 20px);
+  border: 2px solid #ffc9d3;
+  border-radius: 999px;
+  background: #c51239;
+  color: #fff;
+  font: 700 clamp(13px, 3cqw, 28px)/1 'Fredoka', sans-serif;
+  pointer-events: none;
+  animation: dcVsEnter .28s var(--ease-spring) both;
+}
+@keyframes dcVsEnter {
+  from { transform: scale(.55); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.dc-tile.is-off { opacity: .52; }
 .dc-tile.is-turn {
-  border-color: var(--amber);
-  box-shadow: 0 0 0 2px var(--amber), 0 0 32px rgba(255, 194, 61, .45), 0 14px 34px -10px rgba(0, 0, 0, .75);
-}
-.dc-tile.is-speaking {
-  border-color: var(--lime);
-  box-shadow: 0 0 0 3px var(--lime), 0 0 28px rgba(60, 240, 165, .58), 0 14px 34px -10px rgba(0, 0, 0, .75);
-}
-.dc-tile.is-turn.is-speaking {
-  border-color: var(--lime);
-  box-shadow: 0 0 0 3px var(--lime), 0 0 0 6px rgba(255, 194, 61, .55), 0 0 34px rgba(60, 240, 165, .55);
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
 .dc-tile.flash-ok-card { border-color: var(--lime); box-shadow: 0 0 0 4px rgba(60, 240, 165, .45), var(--glow-lime); }
 .dc-tile.flash-no-card { border-color: var(--red); box-shadow: 0 0 0 4px rgba(255, 77, 106, .45); }
@@ -1383,83 +1458,44 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   transition: transform .22s var(--ease-spring), border-color .22s ease, box-shadow .22s ease;
 }
 .dc-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.dc-tile.is-speaking .dc-av {
-  border-color: var(--lime);
-  box-shadow: 0 0 0 4px rgba(60, 240, 165, .3), 0 0 26px rgba(60, 240, 165, .5);
-  transform: scale(1.05);
-}
-
 /* Plakietka punktów w prawym górnym rogu + korona lidera */
 .dc-score-badge {
   position: absolute;
   top: 10px; right: 10px; z-index: 5;
-  display: flex; align-items: baseline; gap: 4px;
-  padding: 5px 11px;
-  border-radius: 13px;
-  background: rgba(11, 7, 32, .86);
-  border: 1.5px solid rgba(255, 194, 61, .52);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .55);
+  display: flex; align-items: center; gap: 4px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #fff;
+  color: #17112d;
 }
 .dc-score-badge .dc-pts {
   font-family: 'Fredoka', sans-serif;
   font-size: clamp(19px, 2.1vw, 25px);
   font-weight: 700;
   line-height: 1;
-  color: var(--amber);
-  text-shadow: 0 0 12px rgba(255, 194, 61, .45);
 }
-.dc-score-badge small {
-  font-size: 11px; font-weight: 800; color: var(--mute); text-transform: uppercase;
-}
-.dc-tile.is-leader .dc-score-badge {
-  border-color: var(--amber);
-  background: linear-gradient(135deg, rgba(58, 38, 8, .92), rgba(18, 11, 38, .92));
-  box-shadow: var(--glow-amber), 0 6px 18px rgba(0, 0, 0, .6);
-}
-.dc-score-badge.score-up {
-  border-color: var(--lime);
-  background: linear-gradient(135deg, rgba(16, 86, 58, .94), rgba(11, 7, 32, .92));
-  box-shadow: var(--glow-lime), 0 6px 18px rgba(0, 0, 0, .6);
-  animation: dcScorePop .75s var(--ease-spring);
-}
-.dc-score-badge.score-up .dc-pts {
-  color: var(--lime);
-  text-shadow: 0 0 14px rgba(60, 240, 165, .65);
-}
+.dc-score-badge small { font-size: 11px; font-weight: 800; color: #514968; }
+.dc-tile.is-leader .dc-score-badge { outline: 2px solid var(--amber); }
+.dc-score-badge.score-up { animation: dcScorePop .75s var(--ease-spring); }
 @keyframes dcScorePop {
-  0% { transform: scale(1); }
+  0%, 100% { transform: scale(1); }
   38% { transform: scale(1.16); }
-  100% { transform: scale(1); }
 }
-.dc-crown {
-  position: absolute;
-  top: -19px; left: 50%; transform: translateX(-50%);
-  font-size: 20px; line-height: 1;
-  filter: drop-shadow(0 3px 8px rgba(255, 194, 61, .7));
-  animation: dcCrownFloat 2s ease-in-out infinite;
-  pointer-events: none;
-  display: none;
-}
+.dc-crown { font-size: 15px; line-height: 1; display: none; }
 .dc-tile.is-leader .dc-crown { display: block; }
-@keyframes dcCrownFloat {
-  0%, 100% { transform: translateX(-50%) translateY(0) rotate(-6deg); }
-  50% { transform: translateX(-50%) translateY(-4px) rotate(6deg); }
-}
 
-/* Lewy górny róg: badge TURA + numer kolejki */
 .dc-top-badges {
   position: absolute;
-  top: 10px; left: 10px; z-index: 5;
-  display: flex; align-items: center; gap: 6px;
+  top: 0; left: 50%; z-index: 5;
+  transform: translate(-50%, -50%);
 }
 .dc-turn-tag {
-  display: none; align-items: center; gap: 4px;
-  padding: 4px 10px; border-radius: 999px;
-  background: linear-gradient(135deg, #ffad1f, #ff4fa3);
-  color: #1c0c00; font-size: 11px; font-weight: 900; letter-spacing: .04em;
-  box-shadow: var(--glow-amber);
+  display: none;
+  padding: 3px 12px; border-radius: 999px;
+  background: #fff;
+  color: #22153c; font-size: 13px; font-weight: 900;
 }
-.dc-tile.is-turn .dc-turn-tag { display: inline-flex; }
+.dc-tile.is-turn .dc-turn-tag { display: block; }
 
 /* Akcje sędziowania ✓ / ✕ (subtelne przy hoverze na PC, widoczne na mobile) */
 .dc-judge {
@@ -1471,7 +1507,6 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   transition: opacity .18s ease, transform .18s var(--ease-out);
   pointer-events: none;
 }
-.dc-tile.is-turn .dc-judge { top: 42px; }
 .dc-tile:hover .dc-judge,
 .dc-tile:focus-within .dc-judge {
   opacity: 1; transform: none; pointer-events: auto;
@@ -1492,7 +1527,7 @@ body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; 
 .dc-jbtn.ok { background: linear-gradient(135deg, #10a36f, #3cf0a5); color: #052116; border-color: #a6ffda; }
 .dc-jbtn.no { background: linear-gradient(135deg, #c92647, #ff4d6a); border-color: #ffa3b2; }
 
-/* Lewy dolny róg: nick + ikonki mikrofonu i kamery */
+/* Lewy dolny róg: nick i ikona kamery */
 .dc-nick-badge {
   position: absolute;
   bottom: 22px; left: 10px; z-index: 5;
@@ -1506,7 +1541,6 @@ body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; 
 }
 .dc-nick-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dc-ic { font-size: 11px; flex-shrink: 0; color: var(--dim); }
-.dc-ic.on { color: var(--lime); }
 .dc-ic.cam-on { color: var(--cyan); }
 
 /* Dolna belka/pigułka z hasłem — wyśrodkowana, lekko nachodząca na dolną ramkę */
@@ -1518,11 +1552,10 @@ body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; 
   max-width: calc(100% - 20px);
   min-width: 140px;
   padding: 7px 18px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #ffffff, #ebe4ff);
+  border-radius: 999px;
+  background: #fff;
   color: #130a32;
-  border: 2px solid var(--vio-hi);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .65), 0 0 18px rgba(139, 92, 246, .45);
+  box-shadow: 0 3px 8px #0005;
   font-family: 'Fredoka', sans-serif;
   font-weight: 700;
   font-size: clamp(14px, 1.85vw, 21px);
@@ -1532,18 +1565,8 @@ body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; 
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.dc-word-pill.is-secret {
-  background: linear-gradient(135deg, #2d1466, #180b3b);
-  color: #ff9fcb;
-  border-color: var(--pink);
-  letter-spacing: .2em;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .65), var(--glow-pink);
-}
 .dc-word-pill.is-wait {
-  background: #120d30;
-  color: var(--mute);
-  border-style: dashed;
-  border-color: var(--line-hi);
+  color: #514968;
   font-family: 'Outfit', sans-serif;
   font-size: 13px;
   font-weight: 700;
@@ -1560,14 +1583,62 @@ body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; 
 }
 .dc-mobile-bar .btn { flex: 1; min-width: 0; min-height: 50px; font-size: 16px; }
 
-#guess-dialog {
+.dc-success {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 20px;
+  padding: 20px;
+  background: #100a27ed;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .18s ease, visibility 0s .18s;
+}
+.dc-success.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+.dc-success h2 {
+  color: #b6ffdb;
+  font: 700 clamp(26px, 6vw, 48px)/1.1 'Fredoka', sans-serif;
+}
+.dc-success-card {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(100%, 360px);
+  padding: 20px;
+  border: 2px solid #6bddac;
+  border-radius: 20px;
+  background: #251843;
+  transform: rotate(-3deg);
+  overflow-wrap: anywhere;
+}
+.dc-success.is-visible .dc-success-card { animation: dcSuccessEnter .28s var(--ease-out); }
+.dc-success-card .dc-av { width: 64px; height: 64px; font-size: 32px; }
+.dc-success-word { color: #fff; font: 700 clamp(21px, 4vw, 32px)/1.15 'Fredoka', sans-serif; }
+@keyframes dcSuccessEnter {
+  from { transform: rotate(-6deg) scale(.92); opacity: 0; }
+  to { transform: rotate(-3deg) scale(1); opacity: 1; }
+}
+
+#guess-dialog, #dc-vs-picker, #dc-correct-dialog {
   position: fixed; inset: 0; margin: auto;
   width: min(460px, calc(100% - 24px)); max-height: calc(100% - 24px);
   max-height: calc(100dvh - 24px); overflow-y: auto;
   padding: clamp(14px, 4vw, 24px); border: 1px solid var(--line-hi);
   border-radius: 20px; background: #19113b; color: var(--ink);
 }
-#guess-dialog::backdrop { background: #050313d9; }
+#guess-dialog::backdrop, #dc-vs-picker::backdrop, #dc-correct-dialog::backdrop { background: #050313d9; }
+#dc-vs-options { display: grid; gap: 8px; max-height: min(250px, 45dvh); overflow-y: auto; }
+#dc-vs-options .btn { min-height: 42px; }
 .guess-heading { display: flex; align-items: center; gap: 10px; }
 .guess-heading h2 { font-size: clamp(17px, 4.5vw, 23px); }
 .guess-word { font-size: clamp(23px, 6vw, 36px); }
@@ -1597,6 +1668,18 @@ body.app-phone .dc-grid { gap: 24px 10px; margin: 0; }
 body.app-phone .dc-tile { width: 100%; max-width: 100%; min-width: 0; }
 body.app-phone .dc-top .dc-game-desktop { display: none; }
 body.app-phone .dc-mobile-bar { display: flex; }
+
+@container (max-width: 520px) {
+  .dc-grid.is-vs .dc-score-badge { top: 5px; right: 5px; padding: 3px 6px; }
+  .dc-grid.is-vs .dc-pts { font-size: 15px; }
+  .dc-grid.is-vs .dc-judge { top: 5px; left: 5px; gap: 3px; }
+  .dc-grid.is-vs .dc-jbtn { width: 24px; height: 24px; border-radius: 7px; font-size: 11px; }
+  .dc-grid.is-vs .dc-av { width: 42px; height: 42px; font-size: 23px; }
+  .dc-grid.is-vs .dc-nick-badge { bottom: 12px; }
+  .dc-grid.is-vs .dc-word-pill {
+    min-width: 0; max-width: calc(100% - 10px); padding: 4px 8px; font-size: 12px;
+  }
+}
 
 /* ---------- NA CZOLE ---------- */
 .fh-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px; text-align: center; overflow: auto; }
@@ -1755,7 +1838,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
         <div class="logo-row">
           <div class="logo-badge" aria-hidden="true">📱</div>
           <h1><span class="h-main">CZÓŁKO</span><span class="h-io">.IO</span></h1>
-          <span id="ver-pill" class="ver-pill">1.1</span>
+          <span id="ver-pill" class="ver-pill">1.2.0</span>
         </div>
         <p class="hero-tag">Imprezowa gra dla całej ekipy. <b>Wszyscy widzą Twoje hasło — oprócz Ciebie.</b></p>
         <div class="feat-row">
@@ -1844,7 +1927,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <p id="enter-status" class="dim" role="status" style="text-align:center;font-size:13px"></p>
       <button id="enter-cancel" class="btn btn-dark btn-xs" data-act="cancelEnter"><i class="fa-solid fa-xmark"></i> Anuluj łączenie</button>
     </div>
-    <p class="start-foot">CZÓŁKO 1.1 • działa w przeglądarce — wystarczy kod pokoju</p>
+    <p class="start-foot">CZÓŁKO 1.2.0 • działa w przeglądarce — wystarczy kod pokoju</p>
   </div>
 </section>
 
@@ -1871,7 +1954,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
             <span class="row" style="gap:6px">
               <span class="dim" style="font-size:11px;font-weight:800">KOD</span>
               <b id="hdr-code">-----</b>
-              <span id="hdr-sec" class="chip lime" style="font-size:9px;padding:1px 6px">1.1</span>
+              <span id="hdr-sec" class="chip lime" style="font-size:9px;padding:1px 6px">1.2.0</span>
               <i class="fa-solid fa-qrcode dim" style="font-size:12px"></i>
             </span>
             <span class="row" style="gap:6px;font-size:12px;font-weight:700">
@@ -1929,10 +2012,9 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
               <div class="kicker" style="color:#c8d0ff">Online • Kamerki P2P + Awatary</div>
               <h3>Tryb Discord</h3>
             </div>
-            <p>Kafelki <b>16:9 z kamerkami P2P (WebRTC) lub okrągłymi awatarami</b>, zieloną ramką mówienia 🎙️, punktami z koroną lidera 👑 i dużą belką z hasłem na dole!</p>
+            <p>Kafelki <b>16:9 z kamerkami P2P (WebRTC) lub okrągłymi awatarami</b>. Rozmawiajcie na Discordzie.</p>
             <div class="steps">
               <div><b>🎥</b>Kamerki P2P</div>
-              <div><b>🎙️</b>Ramka mówienia</div>
               <div><b>👑</b>Siatka 16:9</div>
             </div>
 
@@ -2279,10 +2361,11 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 </section>
 
 <!-- ========================================================================= -->
-<!-- TRYB DISCORD / KAMERA (SIATKA 16:9 + WEBRTC P2P + VOICE ACTIVITY)         -->
+<!-- TRYB DISCORD / KAMERA (SIATKA 16:9 + WEBRTC P2P)                         -->
 <!-- ========================================================================= -->
 <section id="scr-discord" class="overlay hidden" aria-label="Tryb Discord — Kamerki i Awatary">
   <div class="ov-top dc-top">
+    <span id="dc-round" class="dc-round">runda 1</span>
     <button class="btn btn-no btn-sm" data-act="exitLive" title="Wyjdź do lobby"><i class="fa-solid fa-right-from-bracket"></i><span class="lbl-txt"> Do lobby</span></button>
     <div class="ov-title">
       Tryb Discord <span class="chip cyan" style="font-size:10px;padding:1px 6px;vertical-align:middle">16:9 LIVE</span>
@@ -2293,14 +2376,10 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <button id="dc-btn-cam" class="btn btn-ghost btn-sm" data-act="dcToggleCam" title="Włącz lub wyłącz kamerkę P2P">
         <i class="fa-solid fa-video-slash"></i><span class="lbl-txt"> Kamerka</span>
       </button>
-      <button id="dc-btn-mic" class="btn btn-ghost btn-sm" data-act="dcToggleMic" title="Wykrywanie głosu (tylko lokalna ramka mówienia, bez przesyłania audio)">
-        <i class="fa-solid fa-microphone-slash"></i><span class="lbl-txt"> Ramka mówienia</span>
-      </button>
       <button id="dc-btn-dev" class="btn btn-ghost btn-sm" data-act="dcPickCam" title="Wybierz kamerę" aria-label="Wybierz kamerę">
         <i class="fa-solid fa-gear"></i>
       </button>
       <button id="dc-pass-top" class="btn btn-no btn-sm dc-game-desktop" data-act="mine" data-r="pass" title="Spasuj swoje hasło">👎 PASS</button>
-      <button id="dc-ok-top" class="btn btn-go btn-sm dc-game-desktop" data-act="mine" data-r="ok" title="Zaliczone — zgadłem hasło!">🔥 SIADŁO!</button>
       <button type="button" class="btn btn-pri btn-sm dc-game-desktop" data-act="guessStart" disabled>🎯 Zgaduję!</button>
       <button class="btn btn-ghost btn-sm" data-act="quickAdd" title="Dorzuć hasło" aria-label="Dorzuć hasło"><i class="fa-solid fa-plus"></i></button>
       <button id="dc-deal" class="btn btn-ghost btn-sm hidden" data-act="dealMissing" title="Rozdaj brakujące hasła" aria-label="Rozdaj brakujące hasła"><i class="fa-solid fa-shuffle"></i></button>
@@ -2320,10 +2399,37 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 
   <div class="dc-mobile-bar" id="dc-mobile-bar">
     <button id="dc-pass-mob" class="btn btn-no" data-act="mine" data-r="pass">👎 PASS</button>
-    <button id="dc-ok-mob" class="btn btn-go" data-act="mine" data-r="ok">🔥 SIADŁO!</button>
     <button type="button" class="btn btn-pri" data-act="guessStart" disabled>🎯 Zgaduję!</button>
   </div>
+  <div id="dc-success" class="dc-success" role="status" aria-hidden="true">
+    <h2>Poprawna odpowiedź!</h2>
+    <div class="dc-success-card">
+      <div id="dc-success-avatar" class="dc-av" aria-hidden="true"></div>
+      <strong id="dc-success-nick"></strong>
+      <p id="dc-success-word" class="dc-success-word"></p>
+      <span class="chip lime">+1 pkt</span>
+    </div>
+  </div>
 </section>
+
+<dialog id="dc-vs-picker" aria-labelledby="dc-vs-title">
+  <div class="stack">
+    <h2 id="dc-vs-title">Wybierz drugiego gracza</h2>
+    <div id="dc-vs-options"></div>
+    <form method="dialog"><button class="btn btn-ghost btn-block">Anuluj</button></form>
+  </div>
+</dialog>
+
+<dialog id="dc-correct-dialog" aria-labelledby="dc-correct-title">
+  <div class="stack">
+    <h2 id="dc-correct-title">Poprawna odpowiedź?</h2>
+    <p id="dc-correct-text"></p>
+    <form method="dialog" class="row">
+      <button class="btn btn-ghost grow">Anuluj</button>
+      <button type="button" class="btn btn-go grow" data-act="dcConfirmCorrect">Zgadł!</button>
+    </form>
+  </div>
+</dialog>
 
 <dialog id="guess-dialog" aria-labelledby="guess-title">
   <div class="stack">
@@ -2337,6 +2443,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <button type="button" class="btn btn-go" data-act="guessVote" data-vote="ok" aria-pressed="false">✅ Zgadł!</button>
       <button type="button" class="btn btn-no" data-act="guessVote" data-vote="no" aria-pressed="false">❌ Nie zgadł</button>
     </div>
+    <button type="button" id="dc-guess-confirm" class="btn btn-go hidden" data-act="dcHostConfirm">Zgadł! (+1 pkt)</button>
     <button type="button" id="guess-cancel" class="btn btn-ghost hidden" data-act="guessCancel">Anuluj</button>
   </div>
 </dialog>
@@ -2387,11 +2494,11 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 <script>
 'use strict';
 /* ============================================================================
-   CZÓŁKO 1.1 — SILNIK GRY, BEZPIECZEŃSTWO I SYNCHRONIZACJA
+   CZÓŁKO 1.2.0 — SILNIK GRY, BEZPIECZEŃSTWO I SYNCHRONIZACJA
    Wydanie 1.1: nowa oprawa, system animacji, sound design (Web Audio),
    podium, kanał wydarzeń. Protokół sieciowy bez zmian (zgodny z 1.0.2).
    ============================================================================ */
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2.0';
 const APP_NAME = `CZÓŁKO ${APP_VERSION}`;
 // UWAGA: identyfikatory protokołu celowo bez zmian — zgodność pokoi i stanu z 1.0.2.
 const APP_ID = 'czolko_1_0_2';
@@ -3849,6 +3956,7 @@ function becomeHost(fromTransfer = false) {
   ensureTurnOrderIntegrity();
   checkLiveEmpty();
   if (S.live && S.live.on) fillMissing();
+  hostResumeDiscordSuccess();
 
   triggerHostPulse();
   sfx('host');
@@ -4018,6 +4126,7 @@ function newState(code) {
     words: [],
     used: [],
     live: emptyLiveState(),
+    dcVs: null,
     hist: [],
     summary: null,
     kicked: []
@@ -4247,6 +4356,7 @@ function startAsHost(s, isFreshRoom = false) {
   }
   ensureTurnOrderIntegrity();
   checkLiveEmpty();
+  hostResumeDiscordSuccess();
   finishJoin();
   hostPublishNow();
 }
@@ -4447,7 +4557,6 @@ function loopTick() {
   if (lc && S.live && S.live.on) lc.textContent = '⏱ ' + fmtClock(now - (S.live.started || now));
   const dcc = $('#dc-clock');
   if (dcc && S.live && S.live.on) dcc.textContent = '⏱ ' + fmtClock(now - (S.live.started || now));
-  if (dc.active) dcPruneStaleSpeaking(now);
 }
 
 /* ============================================================================
@@ -4458,6 +4567,7 @@ async function hostPublishNow(force = false) {
   net.pubTimer = null;
   if (!S) return;
   if (!force && (!net.amHost || net.leaving)) return;
+  S.dcVs = S.dcVs ? discordVsPair(S) : null;
   const seq = ++net.pubSeq;
   S.v = (S.v || 0) + 1;
   S.ts = Date.now();
@@ -4507,6 +4617,11 @@ function hostTick() {
       if (!curPl || !curPl.on || curPl.mode !== 'live') {
         if (advanceTurnToOnline()) ch = true;
       }
+    }
+    const draw = S.live.discordDraw;
+    if (S.live.variant === 'discord' && draw && draw.hostEpoch === S.hostEpoch &&
+        S.ts < draw.startedAt + DC_DRAW_DURATION_MS && now >= draw.startedAt + DC_DRAW_DURATION_MS) {
+      ch = true;
     }
   }
   if (reconcileLiveGuess()) ch = true;
@@ -4590,6 +4705,7 @@ function checkLiveEmpty() {
   if (!S || !S.live || !S.live.on) return false;
   const livePlayers = Object.values(S.players).filter(p => p.mode === 'live');
   if (livePlayers.length === 0) {
+    if (S.live.variant === 'discord') S.discordRound ??= 1;
     S.live = emptyLiveState();
     return true;
   }
@@ -4597,9 +4713,9 @@ function checkLiveEmpty() {
   return false;
 }
 
-function drawFor(p) {
+function drawFor(p, excludeWid = null) {
   const assigned = new Set(Object.values(S.players).map(x => x.wid).filter(Boolean));
-  const cand = S.words.filter(w => !assigned.has(w.id) && !(S.rules.noOwn && w.by === p.id));
+  const cand = S.words.filter(w => w.id !== excludeWid && !assigned.has(w.id) && !(S.rules.noOwn && w.by === p.id));
   if (!cand.length) { p.wid = null; return null; }
   const used = new Set(S.used);
   let fresh = cand.filter(w => !used.has(w.id));
@@ -4657,16 +4773,21 @@ function checkRateLimit(from) {
   return b.n <= 18;
 }
 
-function countLiveGuessVotes(players, guessing) {
+function countLiveGuessVotes(players, guessing, hostId = null) {
   let eligible = 0, ok = 0, no = 0;
   for (const player of Object.values(players)) {
-    if (!player.on || player.mode !== 'live' || player.id === guessing.pid) continue;
+    if (!player.on || player.mode !== 'live' || player.id === guessing.pid || player.id === hostId) continue;
     eligible++;
     const vote = guessing.votes[player.id];
     if (vote === 'ok') ok++;
     else if (vote === 'no') no++;
   }
   return { eligible, ok, no, required: Math.floor(eligible / 2) + 1 };
+}
+
+function startLiveGuess(player) {
+  net.lastGuessStart = Math.max(Date.now(), (net.lastGuessStart || 0) + 1, (S.live.lastGuessMiss?.startedAt || 0) + 1);
+  S.live.guessing = { pid: player.id, wid: player.wid, nick: player.nick, av: player.av, votes: {}, startedAt: net.lastGuessStart };
 }
 
 function reconcileLiveGuess() {
@@ -4679,11 +4800,16 @@ function reconcileLiveGuess() {
     return true;
   }
 
-  const { ok, no, required } = countLiveGuessVotes(S.players, guessing);
+  const discord = S.live.variant === 'discord';
+  const { ok, no, required } = countLiveGuessVotes(S.players, guessing, discord ? S.hostId : null);
   const accepted = ok >= required;
   if (!accepted && no < required) return false;
 
   S.live.guessing = null;
+  if (accepted && discord) {
+    hostAcceptDiscordGuess(guesser, word);
+    return true;
+  }
   if (accepted) {
     record(guesser, word, 'ok', 'live');
     guesser.wid = null;
@@ -4696,6 +4822,90 @@ function reconcileLiveGuess() {
     S.live.turnIdx = (turnIdx + 1) % order.length;
     advanceTurnToOnline();
   }
+  return true;
+}
+
+function discordGuesserId(live, players) {
+  const turn = live.settings?.randomOrder ? live.order?.[live.turnIdx] : live.discordDraw?.winnerId;
+  const guesser = players[live.guessing?.pid || turn];
+  return guesser?.on && guesser.mode === 'live' ? guesser.id : null;
+}
+
+function discordActiveGuesser(state) {
+  const id = discordGuesserId(state.live, state.players) || discordVsPair(state)?.p1;
+  return id ? state.players[id] : null;
+}
+
+function hostAcceptDiscordGuess(player, word, judge) {
+  record(player, word, 'ok', 'discord', judge);
+  const startedAt = Date.now();
+  S.live.guessing = null;
+  S.dcVs = null;
+  S.live.discordSuccess = {
+    id: rid('correct'), pid: player.id, nick: player.nick, av: player.av, img: player.img,
+    wid: word.id, word: word.t, startedAt, hostEpoch: S.hostEpoch
+  };
+  hostResumeDiscordSuccess();
+}
+
+function hostResumeDiscordSuccess() {
+  const success = S.live?.discordSuccess;
+  if (!success || !S.live.on || S.live.variant !== 'discord') return;
+  const now = Date.now();
+  const epoch = S.hostEpoch;
+  const gen = S.gen;
+  if (success.hostEpoch !== epoch) {
+    success.startedAt = now - Math.max(0, S.ts - success.startedAt);
+    success.hostEpoch = epoch;
+  }
+  setTimeout(() => {
+    if (!net.amHost || net.leaving || S?.gen !== gen || S.hostEpoch !== epoch ||
+        S.live?.discordSuccess?.id !== success.id) return;
+    S.live.discordSuccess = null;
+    const player = S.players[success.pid];
+    if (player?.mode === 'live' && player.wid === success.wid) {
+      player.wid = null;
+      drawFor(player, success.wid);
+    }
+    hostDrawDiscordGuesser(success.pid);
+    hostPublish();
+  }, Math.max(0, success.startedAt + DC_SUCCESS_DURATION_MS - now));
+}
+
+function discordVsPair({ dcVs, live, players }) {
+  if (!dcVs?.active || !live?.on || live.variant !== 'discord' || dcVs.p1 === dcVs.p2) return null;
+  const first = players[dcVs.p1];
+  const second = players[dcVs.p2];
+  if (!first?.on || first.mode !== 'live' || !second?.on || second.mode !== 'live') return null;
+  const current = discordGuesserId(live, players);
+  return !current || current === dcVs.p1 ? dcVs : null;
+}
+
+function discordVsStarter({ dcVs, live, players, hostId }, from) {
+  if (!live?.on || live.variant !== 'discord' || live.guessing || live.discordSuccess || dcVs?.active) return null;
+  const current = discordGuesserId(live, players);
+  if (from !== hostId && from !== current) return null;
+  const first = players[current || hostId];
+  return first?.on && first.mode === 'live' ? first.id : null;
+}
+
+function discordDrawInProgress(draw, hostEpoch, now) {
+  return Boolean(draw && draw.hostEpoch === hostEpoch && draw.ids.length > 1 &&
+    now - draw.startedAt < DC_DRAW_DURATION_MS);
+}
+
+function hostDrawDiscordGuesser(excludeId = discordGuesserId(S.live, S.players)) {
+  const { live, players } = S;
+  if (live.guessing || live.discordSuccess || discordDrawInProgress(live.discordDraw, S.hostEpoch, Date.now())) return false;
+  const ids = Object.values(players).filter(p => p.on && p.mode === 'live').map(p => p.id);
+  const candidates = ids.filter(id => id !== excludeId);
+  if (!candidates.length) return false;
+  const winnerId = candidates[rand(candidates.length)];
+  if (live.settings?.randomOrder) {
+    ensureTurnOrderIntegrity();
+    live.turnIdx = live.order.indexOf(winnerId);
+  }
+  live.discordDraw = { id: rid('draw'), ids, winnerId, startedAt: Date.now(), hostEpoch: S.hostEpoch };
   return true;
 }
 
@@ -4804,6 +5014,7 @@ function hostApply(m) {
     case 'res': {
       const tp = S.players[m.target];
       if (!p || !tp || tp.mode !== 'live' || !tp.wid || tp.wid !== m.wid) return;
+      if (S.live.variant === 'discord' && (m.r !== 'pass' || S.live.discordSuccess)) return;
       if (S.live.guessing?.pid === tp.id) return;
       if (m.target !== m.from && m.from !== S.hostId && !S.rules.peerJudge) return;
       const w = wordById(tp.wid);
@@ -4815,9 +5026,28 @@ function hostApply(m) {
     }
     case 'guessStart': {
       if (!S.live.on || S.live.guessing || !p?.on || p.mode !== 'live' || !wordById(p.wid)) return;
+      if (S.live.variant === 'discord' && (S.live.discordSuccess || discordActiveGuesser(S)?.id !== p.id ||
+          discordDrawInProgress(S.live.discordDraw, S.hostEpoch, Date.now()))) return;
       if (m.wid && m.wid !== p.wid) return;
-      net.lastGuessStart = Math.max(Date.now(), (net.lastGuessStart || 0) + 1, (S.live.lastGuessMiss?.startedAt || 0) + 1);
-      S.live.guessing = { pid: p.id, wid: p.wid, nick: p.nick, av: p.av, votes: {}, startedAt: net.lastGuessStart };
+      startLiveGuess(p);
+      break;
+    }
+    case 'dcCorrect': {
+      const live = S.live;
+      if (!live.on || live.variant !== 'discord' || live.discordSuccess || m.round !== live.started ||
+          discordDrawInProgress(live.discordDraw, S.hostEpoch, Date.now())) return;
+      const player = discordActiveGuesser(S);
+      if (!player || player.id !== m.target || player.wid !== m.wid ||
+          (m.startedAt != null && m.startedAt !== live.guessing?.startedAt)) return;
+      const word = wordById(player.wid);
+      if (!word) return;
+      if (m.from === S.hostId) hostAcceptDiscordGuess(player, word, p?.nick);
+      else {
+        if (!p?.on || p.mode !== 'live' || p.id === player.id) return;
+        if (!live.guessing) startLiveGuess(player);
+        if (live.guessing.votes[p.id] === 'ok') return;
+        live.guessing.votes[p.id] = 'ok';
+      }
       break;
     }
     case 'guessVote': {
@@ -4868,6 +5098,8 @@ function hostApply(m) {
       break;
     case 'nextTurn': {
       if (!p || !S.live.on || S.live.guessing || !S.live.settings || !S.live.settings.randomOrder) return;
+      if (S.live.variant === 'discord' && (S.dcVs?.active || S.live.discordSuccess ||
+          discordDrawInProgress(S.live.discordDraw, S.hostEpoch, Date.now()))) return;
       ensureTurnOrderIntegrity();
       if (!S.live.order.length) return;
       const currentId = S.live.order[S.live.turnIdx];
@@ -4876,10 +5108,38 @@ function hostApply(m) {
       advanceTurnToOnline();
       break;
     }
+    case 'dcDraw': {
+      if (!S.live.on || S.live.variant !== 'discord' || m.from !== S.hostId || S.dcVs?.active) return;
+      if (!hostDrawDiscordGuesser()) return;
+      break;
+    }
+    case 'dcLayout': {
+      if (!S.live.on || S.live.variant !== 'discord' || m.from !== S.hostId || S.dcVs?.active || S.live.discordSuccess) return;
+      if (m.view !== 'grid' && m.view !== 'spotlight') return;
+      if (m.view === (S.live.discordLayout || 'spotlight')) return;
+      S.live.discordLayout = m.view;
+      break;
+    }
+    case 'dcVsStart': {
+      if (m.round !== S.live.started || discordDrawInProgress(S.live.discordDraw, S.hostEpoch, Date.now())) return;
+      const p1 = discordVsStarter(S, m.from);
+      const second = typeof m.p2 === 'string' ? S.players[m.p2] : null;
+      if (!p1 || m.p1 !== p1 || !second?.on || second.mode !== 'live' || second.id === p1) return;
+      S.dcVs = { active: true, p1, p2: second.id };
+      break;
+    }
+    case 'dcVsEnd': {
+      const vs = discordVsPair(S);
+      if (!vs || m.round !== S.live.started || m.p1 !== vs.p1 || m.p2 !== vs.p2) return;
+      if (m.from !== S.hostId && m.from !== vs.p1 && m.from !== vs.p2) return;
+      S.dcVs = null;
+      break;
+    }
     default:
       return;
   }
   if (S.live.guessing) reconcileLiveGuess();
+  if (S.dcVs && !discordVsPair(S)) S.dcVs = null;
   markDirty();
 }
 
@@ -4911,6 +5171,8 @@ function hostStartLive(variant = 'live') {
     }
   }
   const order = cfg.randomOrder ? shuffleArray(liveIds) : [];
+  if (modeVariant === 'discord') S.discordRound = (S.discordRound || 0) + 1;
+  S.dcVs = null;
   S.live = {
     on: true,
     variant: modeVariant,
@@ -4931,7 +5193,7 @@ function hostStartLive(variant = 'live') {
   hostPublish();
   if (modeVariant === 'discord') {
     showRoundIntro('TRYB DISCORD!', cfg.randomOrder ? 'Kamerki 16:9 • Kolejność wylosowana' : 'Kamerki & Awatary 16:9');
-    toast('🎥 Tryb Discord wystartował! Możesz włączyć kamerkę lub ramkę mówienia.', 'ok', 3000);
+    toast('🎥 Tryb Discord wystartował! Włącz kamerkę w grze, a rozmawiaj na Discordzie.', 'ok', 3000);
   } else {
     showRoundIntro('EKIPA LIVE!', cfg.randomOrder ? 'Kolejność wylosowana' : 'Runda startuje');
     toast(
@@ -4959,7 +5221,9 @@ function hostEndLive() {
   for (const p of Object.values(S.players)) {
     if (p.mode === 'live') { freeWord(p); p.mode = 'lobby'; }
   }
+  if (S.live.on && S.live.variant === 'discord') S.discordRound ??= 1;
   S.live = emptyLiveState();
+  S.dcVs = null;
   hostPublish();
 }
 
@@ -5544,7 +5808,7 @@ function renderRank() {
       <span style="font-size:18px">${h.r === 'ok' ? '🔥' : '👎'}</span>
       <div class="grow">
         <b>${esc(h.p)}</b> ${h.r === 'ok' ? 'zgadł(a)' : 'spasował(a)'} „<b>${esc(h.w)}</b>”
-        <small>${h.m === 'fh' ? '📱 na czole' : '🤫 ekipa live'} • autor: ${esc(h.a)}${h.j ? ' • kliknął: ' + esc(h.j) : ''} • ${timeAgo(h.ts)}</small>
+        <small>${h.m === 'discord' ? '🎥 Tryb Discord' : (h.m === 'fh' ? '📱 na czole' : '🤫 ekipa live')} • autor: ${esc(h.a)}${h.j ? ' • kliknął: ' + esc(h.j) : ''} • ${timeAgo(h.ts)}</small>
       </div>
     </div>`).join('') : '<div class="empty">Jeszcze nikt nie rozstrzygnął hasła. Do gry! 🎮</div>';
 }
@@ -5582,7 +5846,7 @@ function renderAdmin() {
 }
 
 /* ============================================================================
-   TRYB DISCORD / KAMERA (SIATKA 16:9 + WEBRTC P2P PRZEZ MQTT + VAD MÓWIENIA)
+   TRYB DISCORD / KAMERA (SIATKA 16:9 + WEBRTC P2P PRZEZ MQTT)
    ============================================================================ */
 const DC_RTC_CONFIG = {
   iceServers: [
@@ -5593,10 +5857,12 @@ const DC_RTC_CONFIG = {
 const DC_VIDEO_CONSTRAINTS = {
   width: { ideal: 640, max: 640 },
   height: { ideal: 360, max: 360 },
-  frameRate: { ideal: 20, max: 24 }
+  frameRate: { ideal: 20, max: 20 }
 };
-const DC_VAD_THRESHOLD = 0.032;
-const DC_VAD_HOLD_MS = 220;
+const DC_ICE_RESTART_DELAY_MS = 2000;
+const DC_DRAW_STOPS = [70, 145, 230, 325, 430, 550, 685, 840, 1015, 1215, 1445, 1705, 2000];
+const DC_DRAW_DURATION_MS = DC_DRAW_STOPS.at(-1);
+const DC_SUCCESS_DURATION_MS = 2500;
 
 function computeDiscordGridLayout(count) {
   const n = Math.max(1, Number(count) || 1);
@@ -5609,12 +5875,6 @@ function computeDiscordGridLayout(count) {
   return { cols: 4, rows: Math.ceil(n / 4) };
 }
 
-function computeVadDecision(rms, wasSpeaking, now, lastAboveTs, threshold = DC_VAD_THRESHOLD, holdMs = DC_VAD_HOLD_MS) {
-  if (rms >= threshold) return { speaking: true, lastAboveTs: now };
-  if (wasSpeaking && (now - lastAboveTs) < holdMs) return { speaking: true, lastAboveTs };
-  return { speaking: false, lastAboveTs };
-}
-
 function shouldBePolitePeer(myId, peerId) {
   return String(myId || '') > String(peerId || '');
 }
@@ -5625,20 +5885,14 @@ const dc = {
   localCamStream: null,
   selectedCamId: '',
   camDevices: [],
-  micOn: false,
-  localMicStream: null,
-  audioCtx: null,
-  analyser: null,
-  vadData: null,
-  vadRaf: 0,
-  vadSpeaking: false,
-  vadLastAbove: 0,
-  vadLastCheck: 0,
   pcs: {},
   remoteStreams: {},
-  remoteCamOn: {},
-  speaking: {},
-  helloSentAt: 0
+  helloSentAt: 0,
+  draw: null,
+  drawTimer: null,
+  success: null,
+  successTimer: null,
+  tileAnimations: new WeakMap()
 };
 
 function dcSendRtc(msg) {
@@ -5649,6 +5903,7 @@ function dcSendRtc(msg) {
 function dcClosePeer(peerId) {
   const entry = dc.pcs[peerId];
   if (entry) {
+    clearTimeout(entry.iceRestartTimer);
     try {
       entry.pc.onicecandidate = null;
       entry.pc.ontrack = null;
@@ -5658,6 +5913,24 @@ function dcClosePeer(peerId) {
     } catch {}
     delete dc.pcs[peerId];
   }
+}
+
+function dcScheduleIceRestart(peerId, entry) {
+  const { pc } = entry;
+  const needsRestart = () => pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected';
+  if (!needsRestart()) {
+    clearTimeout(entry.iceRestartTimer);
+    entry.iceRestartTimer = null;
+    entry.iceRestartRequested = false;
+    return;
+  }
+  if (entry.iceRestartTimer !== null || entry.iceRestartRequested || !net.connected) return;
+  entry.iceRestartTimer = setTimeout(() => {
+    entry.iceRestartTimer = null;
+    if (!dc.active || dc.pcs[peerId] !== entry || !net.joined || net.leaving || !net.connected || !needsRestart()) return;
+    entry.iceRestartRequested = true;
+    pc.restartIce?.();
+  }, DC_ICE_RESTART_DELAY_MS);
 }
 
 function dcAttachStreamToTile(peerId, stream) {
@@ -5682,29 +5955,6 @@ function dcAttachStreamToTile(peerId, stream) {
   }
 }
 
-function dcPatchSpeakingDom(peerId) {
-  const tile = document.querySelector(`#dc-grid .dc-tile[data-pid="${CSS.escape ? CSS.escape(peerId) : peerId}"]`);
-  if (!tile) return;
-  const sp = dc.speaking[peerId];
-  const isSp = Boolean(sp && sp.on);
-  tile.classList.toggle('is-speaking', isSp);
-  const micIc = tile.querySelector('.dc-mic-ic');
-  if (micIc) {
-    if (isSp) micIc.className = 'fa-solid fa-microphone dc-ic on dc-mic-ic';
-    else if (peerId === pid && dc.micOn) micIc.className = 'fa-solid fa-microphone-lines dc-ic dc-mic-ic';
-    else micIc.className = 'fa-solid fa-microphone-slash dc-ic dc-mic-ic';
-  }
-}
-
-function dcPruneStaleSpeaking(now) {
-  for (const [id, st] of Object.entries(dc.speaking)) {
-    if (id !== pid && st.on && now - st.at > 12000) {
-      dc.speaking[id] = { on: false, at: now };
-      dcPatchSpeakingDom(id);
-    }
-  }
-}
-
 function dcEnsurePc(peerId) {
   if (dc.pcs[peerId]) return dc.pcs[peerId];
   if (typeof RTCPeerConnection === 'undefined') return null;
@@ -5714,7 +5964,9 @@ function dcEnsurePc(peerId) {
     polite: shouldBePolitePeer(pid, peerId),
     makingOffer: false,
     ignoreOffer: false,
-    pendingIce: []
+    pendingIce: [],
+    iceRestartTimer: null,
+    iceRestartRequested: false
   };
   dc.pcs[peerId] = entry;
 
@@ -5735,7 +5987,7 @@ function dcEnsurePc(peerId) {
     try {
       entry.makingOffer = true;
       await pc.setLocalDescription();
-      dcSendRtc({ t: 'offer', to: peerId, sdp: pc.localDescription });
+      if (dc.pcs[peerId] === entry) dcSendRtc({ t: 'offer', to: peerId, sdp: pc.localDescription });
     } catch {} finally {
       entry.makingOffer = false;
     }
@@ -5743,28 +5995,28 @@ function dcEnsurePc(peerId) {
 
   pc.ontrack = ev => {
     if (ev.track.kind !== 'video') return;
-    const stream = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]);
+    const current = dc.remoteStreams[peerId];
+    const stream = current?.getVideoTracks().includes(ev.track) ? current : new MediaStream([ev.track]);
     dc.remoteStreams[peerId] = stream;
-    dc.remoteCamOn[peerId] = true;
     dcAttachStreamToTile(peerId, stream);
     ev.track.onended = () => {
-      if (dc.remoteStreams[peerId] === stream) {
+      if (dc.pcs[peerId] === entry && dc.remoteStreams[peerId] === stream) {
         delete dc.remoteStreams[peerId];
-        dc.remoteCamOn[peerId] = false;
         dcAttachStreamToTile(peerId, null);
       }
     };
   };
 
   pc.oniceconnectionstatechange = () => {
-    if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
+    if (pc.iceConnectionState === 'closed') {
       dcClosePeer(peerId);
       if (dc.remoteStreams[peerId]) {
         delete dc.remoteStreams[peerId];
-        dc.remoteCamOn[peerId] = false;
         dcAttachStreamToTile(peerId, null);
       }
+      return;
     }
+    dcScheduleIceRestart(peerId, entry);
   };
 
   return entry;
@@ -5780,10 +6032,10 @@ function dcConnectPeersForMyCam() {
     const entry = dcEnsurePc(p.id);
     if (!entry) continue;
     const senders = entry.pc.getSenders ? entry.pc.getSenders() : [];
-    const vSender = senders.find(s => s.track && s.track.kind === 'video') || senders[0];
+    const vSender = senders.find(s => s.track && s.track.kind === 'video');
     if (existed && vSender) {
       if (vSender.track !== vTrack) {
-        try { vSender.replaceTrack(vTrack); } catch {}
+        vSender.replaceTrack(vTrack).catch(() => {});
       }
     } else if (existed && !vSender) {
       try { entry.pc.addTrack(vTrack, dc.localCamStream); } catch {}
@@ -5796,14 +6048,7 @@ async function dcHandleRtc(m) {
   if (m.from === pid) return;
   if (m.gen && m.gen !== S.gen) return;
 
-  if (m.t === 'vad') {
-    dc.speaking[m.from] = { on: !!m.on, at: Date.now() };
-    dcPatchSpeakingDom(m.from);
-    return;
-  }
-
   if (m.t === 'cam_off') {
-    dc.remoteCamOn[m.from] = false;
     delete dc.remoteStreams[m.from];
     dcAttachStreamToTile(m.from, null);
     if (!dc.camOn) dcClosePeer(m.from);
@@ -5811,13 +6056,12 @@ async function dcHandleRtc(m) {
   }
 
   if (m.t === 'hello') {
-    dc.remoteCamOn[m.from] = !!m.cam;
     if (dc.active && dc.camOn && dc.localCamStream) {
-      dcClosePeer(m.from);
-      dcEnsurePc(m.from);
-    }
-    if (dc.active && dc.vadSpeaking) {
-      dcSendRtc({ t: 'vad', on: true });
+      const entry = dcEnsurePc(m.from);
+      if (entry && !entry.pc.remoteDescription && entry.pc.localDescription?.type === 'offer') {
+        // Gracz mógł nie odebrać pierwszej oferty przed otwarciem widoku Discord.
+        dcSendRtc({ t: 'offer', to: m.from, sdp: entry.pc.localDescription });
+      }
     }
     return;
   }
@@ -5841,8 +6085,11 @@ async function dcHandleRtc(m) {
         try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch {}
       }
       if (desc.type === 'offer') {
+        for (const transceiver of pc.getTransceivers()) {
+          if (transceiver.receiver.track.kind === 'audio') transceiver.direction = 'inactive';
+        }
         await pc.setLocalDescription();
-        dcSendRtc({ t: 'answer', to: m.from, sdp: pc.localDescription });
+        if (dc.pcs[m.from] === entry) dcSendRtc({ t: 'answer', to: m.from, sdp: pc.localDescription });
       }
     } catch {}
   } else if (m.t === 'ice') {
@@ -5877,14 +6124,6 @@ function dcUpdateControlButtons() {
     bCam.innerHTML = dc.camOn
       ? '<i class="fa-solid fa-video"></i><span class="lbl-txt"> Kamerka WŁ.</span>'
       : '<i class="fa-solid fa-video-slash"></i><span class="lbl-txt"> Kamerka</span>';
-  }
-  const bMic = $('#dc-btn-mic');
-  if (bMic) {
-    bMic.classList.toggle('btn-dc-vad-on', dc.micOn);
-    bMic.classList.toggle('btn-ghost', !dc.micOn);
-    bMic.innerHTML = dc.micOn
-      ? '<i class="fa-solid fa-microphone"></i><span class="lbl-txt"> Mówienie WŁ.</span>'
-      : '<i class="fa-solid fa-microphone-slash"></i><span class="lbl-txt"> Ramka mówienia</span>';
   }
 }
 
@@ -5928,7 +6167,7 @@ async function dcToggleCam(deviceIdOverride = '') {
   } catch (err) {
     if (err && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')) {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({ video: DC_VIDEO_CONSTRAINTS, audio: false });
       } catch (err2) { err = err2; }
     }
     if (!stream) {
@@ -5967,7 +6206,7 @@ async function dcToggleCam(deviceIdOverride = '') {
   dcConnectPeersForMyCam();
   dcSendRtc({ t: 'hello', cam: true });
   haptic(14);
-  toast('🎥 Kamerka włączona (max 480p / 20 fps)!', 'ok', 2200);
+  toast('🎥 Kamerka włączona (maks. 640 × 360 / 20 kl./s)!', 'ok', 2200);
 }
 
 async function dcPickCam() {
@@ -6003,119 +6242,18 @@ async function dcPickCam() {
   if (offBtn) offBtn.onclick = () => { closeModal(); dcStopCam(true); };
 }
 
-function dcStopMic(broadcast = true) {
-  if (dc.vadRaf) { cancelAnimationFrame(dc.vadRaf); dc.vadRaf = 0; }
-  if (dc.localMicStream) {
-    try { dc.localMicStream.getTracks().forEach(t => t.stop()); } catch {}
-    dc.localMicStream = null;
-  }
-  if (dc.audioCtx) {
-    try { dc.audioCtx.close(); } catch {}
-    dc.audioCtx = null;
-  }
-  dc.analyser = null;
-  dc.vadData = null;
-  const wasSpeaking = dc.vadSpeaking;
-  dc.micOn = false;
-  dc.vadSpeaking = false;
-  dc.speaking[pid] = { on: false, at: Date.now() };
-  dcPatchSpeakingDom(pid);
-  if (broadcast && wasSpeaking) dcSendRtc({ t: 'vad', on: false });
-  dcUpdateControlButtons();
-}
-
-function dcVadLoop() {
-  if (!dc.micOn || !dc.analyser || !dc.vadData) return;
-  dc.vadRaf = requestAnimationFrame(dcVadLoop);
-  const now = performance.now();
-  if (now - dc.vadLastCheck < 55) return;
-  dc.vadLastCheck = now;
-
-  let sumSq = 0;
-  if (dc.analyser.getFloatTimeDomainData && dc.vadData instanceof Float32Array) {
-    dc.analyser.getFloatTimeDomainData(dc.vadData);
-    for (let i = 0; i < dc.vadData.length; i++) sumSq += dc.vadData[i] * dc.vadData[i];
-  } else {
-    dc.analyser.getByteTimeDomainData(dc.vadData);
-    for (let i = 0; i < dc.vadData.length; i++) {
-      const v = (dc.vadData[i] - 128) / 128;
-      sumSq += v * v;
-    }
-  }
-  const rms = Math.sqrt(sumSq / dc.vadData.length);
-  const dec = computeVadDecision(rms, dc.vadSpeaking, now, dc.vadLastAbove);
-  dc.vadLastAbove = dec.lastAboveTs;
-  if (dec.speaking !== dc.vadSpeaking) {
-    dc.vadSpeaking = dec.speaking;
-    dc.speaking[pid] = { on: dec.speaking, at: Date.now() };
-    dcPatchSpeakingDom(pid);
-    dcSendRtc({ t: 'vad', on: dec.speaking });
-  }
-}
-
-async function dcToggleMic() {
-  if (dc.micOn) {
-    dcStopMic(true);
-    toast('🎙️ Ramka mówienia wyłączona.', 'info', 1800);
-    return;
-  }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    toast('Przeglądarka nie obsługuje mikrofonu (wymagany HTTPS).', 'warn', 3200);
-    return;
-  }
-  let stream = null;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: false
-    });
-  } catch (err) {
-    const name = err && err.name ? err.name : '';
-    const msg = (name === 'NotAllowedError' || name === 'PermissionDeniedError')
-      ? 'Brak dostępu do mikrofonu — ramka mówienia pozostała wyłączona.'
-      : 'Nie udało się uruchomić wykrywania głosu (mikrofon niedostępny lub zajęty).';
-    toast(msg, 'warn', 3400);
-    return;
-  }
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const actx = new AC();
-    if (actx.state === 'suspended') await actx.resume();
-    const src = actx.createMediaStreamSource(stream);
-    const an = actx.createAnalyser();
-    an.fftSize = 512;
-    an.smoothingTimeConstant = 0.6;
-    src.connect(an); // celowo BEZ podłączania do destination i BEZ wysyłania przez WebRTC!
-    dc.localMicStream = stream;
-    dc.audioCtx = actx;
-    dc.analyser = an;
-    dc.vadData = typeof Float32Array !== 'undefined' && an.getFloatTimeDomainData
-      ? new Float32Array(an.fftSize)
-      : new Uint8Array(an.fftSize);
-    dc.micOn = true;
-    dc.vadSpeaking = false;
-    dc.vadLastAbove = 0;
-    dc.vadLastCheck = 0;
-    const aTrack = stream.getAudioTracks()[0];
-    if (aTrack) aTrack.onended = () => { if (dc.localMicStream === stream) dcStopMic(true); };
-    dcUpdateControlButtons();
-    dcPatchSpeakingDom(pid);
-    dcVadLoop();
-    haptic(12);
-    toast('🎙️ Ramka mówienia aktywna (tylko lokalny poziom głosu, zero echa z Discorda!).', 'ok', 2800);
-  } catch {
-    try { stream.getTracks().forEach(t => t.stop()); } catch {}
-    toast('Nie udało się uruchomić analizatora audio.', 'warn', 3000);
-  }
-}
-
 function dcStopAllMedia(broadcast = true) {
+  clearTimeout(dc.drawTimer);
+  dc.drawTimer = null;
+  dc.draw = null;
+  dcRenderSuccess(null);
+  $('#dc-vs-picker')?.close();
+  $('#dc-correct-dialog').close();
+  const grid = $('#dc-grid');
+  if (grid) dcApplyLayout(grid, null, false);
   dcStopCam(broadcast);
-  dcStopMic(broadcast);
   for (const peerId of Object.keys(dc.pcs)) dcClosePeer(peerId);
   dc.remoteStreams = {};
-  dc.remoteCamOn = {};
-  dc.speaking = {};
   dc.active = false;
   dc.helloSentAt = 0;
   dcUpdateControlButtons();
@@ -6131,10 +6269,9 @@ function dcCreateTileEl(id) {
       <div class="dc-av-wrap"><div class="dc-av"></div></div>
     </div>
     <div class="dc-top-badges">
-      <span class="dc-turn-tag">🎤 TURA</span>
+      <span class="dc-turn-tag">Czółko</span>
     </div>
     <div class="dc-judge hidden">
-      <button class="dc-jbtn ok" data-act="judge" data-r="ok" title="Zaliczone (SIADŁO)" aria-label="Zalicz hasło"><i class="fa-solid fa-check"></i></button>
       <button class="dc-jbtn no" data-act="judge" data-r="pass" title="Spasowane (PAS)" aria-label="Spasuj hasło"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="dc-score-badge">
@@ -6143,18 +6280,183 @@ function dcCreateTileEl(id) {
       <small>pkt</small>
     </div>
     <div class="dc-nick-badge">
-      <i class="fa-solid fa-microphone-slash dc-ic dc-mic-ic" aria-hidden="true"></i>
       <i class="fa-solid fa-video-slash dc-ic dc-cam-ic" aria-hidden="true"></i>
       <span class="dc-nick-txt"></span>
     </div>
-    <div class="dc-word-pill">? ? ? ? ?</div>
+    <div class="dc-word-pill"></div>
   `;
   return tile;
 }
 
-function renderDiscord(inGame, activeTurnId, isMyTurn, orderOn, confirmOn, orderIds, activeTurnPlayer) {
+function discordDrawFrame(draw, elapsed) {
+  if (!draw || draw.ids.length < 2) return null;
+  const step = DC_DRAW_STOPS.findIndex(next => next > elapsed);
+  if (step === -1) return null;
+  const remaining = DC_DRAW_STOPS.length - step;
+  const winner = draw.ids.indexOf(draw.winnerId);
+  const index = (winner + draw.ids.length - remaining % draw.ids.length) % draw.ids.length;
+  return { id: draw.ids[index], nextAt: DC_DRAW_STOPS[step] };
+}
+
+function dcPhaseClock(event, old, now) {
+  // S.ts i startedAt pochodzą z tego samego zegara Hosta.
+  const elapsed = Math.max(0, ((net.amHost ? now : S.ts) || event.startedAt) - event.startedAt);
+  const start = performance.now() - elapsed;
+  return { id: event.id, start: old?.id === event.id ? Math.min(old.start, start) : start };
+}
+
+function dcSyncDraw(draw, now) {
+  if (!draw) {
+    dc.draw = null;
+    return false;
+  }
+  dc.draw = dcPhaseClock(draw, dc.draw, now);
+  return performance.now() - dc.draw.start < DC_DRAW_DURATION_MS;
+}
+
+function dcRenderSuccess(success, now = Date.now()) {
+  clearTimeout(dc.successTimer);
+  dc.successTimer = null;
+  dc.success = success ? dcPhaseClock(success, dc.success, now) : null;
+  const left = dc.success ? DC_SUCCESS_DURATION_MS - (performance.now() - dc.success.start) : 0;
+  const overlay = $('#dc-success');
+  if (left > 0) {
+    if (overlay.dataset.result !== success.id) {
+      overlay.dataset.result = success.id;
+      $('#dc-success-nick').textContent = success.nick;
+      $('#dc-success-word').textContent = success.word;
+      updateAvatarEl($('#dc-success-avatar'), S.players[success.pid] || { id: success.pid, av: success.av, img: success.img });
+      sfx('ok');
+    }
+    dc.successTimer = setTimeout(() => dcRenderSuccess(success), left);
+  }
+  overlay.classList.toggle('is-visible', left > 0);
+  overlay.setAttribute('aria-hidden', String(left <= 0));
+}
+
+function dcPaintDraw(grid, draw, activeTurnId) {
+  clearTimeout(dc.drawTimer);
+  dc.drawTimer = null;
+  const elapsed = draw ? performance.now() - dc.draw.start : 0;
+  const frame = discordDrawFrame(draw, elapsed);
+  const highlightId = frame ? (RM.matches ? null : frame.id) : activeTurnId;
+  const prev = grid.querySelector('.dc-tile.is-turn');
+  if (prev?.dataset.pid !== highlightId || prev?.classList.contains('is-off')) {
+    prev?.classList.remove('is-turn');
+    if (highlightId) {
+      const id = CSS.escape ? CSS.escape(highlightId) : highlightId;
+      const tile = grid.querySelector(`.dc-tile[data-pid="${id}"]:not(.is-off)`);
+      tile?.classList.add('is-turn');
+    }
+  }
+  if (!draw) return;
+  const nextAt = frame && !RM.matches ? frame.nextAt : DC_DRAW_DURATION_MS;
+  dc.drawTimer = setTimeout(() => {
+    if (performance.now() - dc.draw.start >= DC_DRAW_DURATION_MS) renderLive();
+    else dcPaintDraw(grid, draw, activeTurnId);
+  }, Math.max(0, nextAt - elapsed));
+}
+
+function dcApplyLayout(grid, spotlightId, animate, vs = null) {
+  const id = vs ? '' : (spotlightId || '');
+  const pair = vs ? JSON.stringify([vs.p1, vs.p2]) : '';
+  const count = String(grid.children.length);
+  const changed = (grid.dataset.spotlight || '') !== id || (grid.dataset.vs || '') !== pair;
+  if (!changed && (!id || grid.dataset.spotlightCount === count)) return;
+
+  const tiles = Array.from(grid.children);
+  const before = changed && animate && !RM.matches && typeof grid.animate === 'function'
+    ? tiles.map(tile => tile.getBoundingClientRect())
+    : null;
+  for (const tile of tiles) {
+    dc.tileAnimations.get(tile)?.cancel();
+    tile.classList.toggle('is-spotlight-player', tile.dataset.pid === id);
+    tile.classList.toggle('is-vs-left', tile.dataset.pid === vs?.p1);
+    tile.classList.toggle('is-vs-right', tile.dataset.pid === vs?.p2);
+  }
+  grid.dataset.spotlight = id;
+  grid.dataset.vs = pair;
+  grid.dataset.spotlightCount = count;
+  grid.style.setProperty('--dc-spot-rows', String(Math.max(1, Math.ceil((tiles.length - 1) / 2))));
+  grid.classList.toggle('is-spotlight', Boolean(id));
+  grid.classList.toggle('is-vs', Boolean(vs));
+  if (!before) return;
+
+  // FLIP: po zmianie siatki przesuń i przeskaluj istniejące kafelki od ich poprzedniej pozycji.
+  const after = tiles.map(tile => tile.getBoundingClientRect());
+  const timing = { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' };
+  tiles.forEach((tile, index) => {
+    const from = before[index];
+    const to = after[index];
+    if (!to.width || !to.height) return;
+    if (!from.width || !from.height) {
+      dc.tileAnimations.set(tile, tile.animate([{ opacity: 0 }, {}], timing));
+      return;
+    }
+    const x = from.left - to.left;
+    const y = from.top - to.top;
+    const sx = from.width / to.width;
+    const sy = from.height / to.height;
+    if (x === 0 && y === 0 && sx === 1 && sy === 1) return;
+    dc.tileAnimations.set(tile, tile.animate([
+      { transform: `translate(${x}px, ${y}px) scale(${sx}, ${sy})` },
+      { transform: 'none' }
+    ], timing));
+  });
+}
+
+function dcSyncVsPicker(p1) {
+  const picker = $('#dc-vs-picker');
+  if (!p1 || picker.dataset.p1 !== p1 || Number(picker.dataset.round) !== S.live.started) {
+    picker.close();
+    return false;
+  }
+  const choices = players().filter(p => p.on && p.mode === 'live' && p.id !== p1);
+  if (!choices.length) {
+    picker.close();
+    return false;
+  }
+  updateHTML($('#dc-vs-options'), choices.map(p => `<button type="button" class="btn btn-ghost"
+    data-act="dcVsStart" data-id="${esc(p.id)}">${esc(p.nick)}</button>`).join(''));
+  return true;
+}
+
+function dcTileWord(player, viewerId) {
+  const own = player.id === viewerId;
+  const word = own ? null : wordById(player.wid);
+  return {
+    word,
+    text: own ? '??? / Twoje hasło' : (word?.t || 'Czeka na hasło…'),
+    title: word ? `${word.t} (${word.c})` : '',
+    waiting: !own && !word
+  };
+}
+
+function renderDiscord(inGame) {
   const el = $('#scr-discord');
   const now = Date.now();
+  const live = S.live;
+  const isDiscordRound = live.variant === 'discord';
+  const success = isDiscordRound ? live.discordSuccess : null;
+  const vs = discordVsPair(S);
+  const activePlayer = discordActiveGuesser(S);
+  const activeTurnId = activePlayer?.id || null;
+  const isMyTurn = activeTurnId === pid;
+  const me = S.players[pid];
+  const orderOn = !!live.settings?.randomOrder && !!live.order?.length;
+  const confirmOn = live.settings?.confirmTurn;
+  const draw = live.discordDraw;
+  const currentDraw = isDiscordRound && !success && !live.guessing && draw && draw.winnerId === activeTurnId &&
+    draw.hostEpoch === S.hostEpoch && draw.ids.length > 1 ? draw : null;
+  const drawing = dcSyncDraw(currentDraw, now);
+  const confirmation = $('#dc-correct-dialog');
+  if (confirmation.open && (success || drawing || live.guessing || confirmation.dataset.target !== activeTurnId ||
+      confirmation.dataset.wid !== activePlayer?.wid || Number(confirmation.dataset.round) !== live.started)) {
+    confirmation.close();
+  }
+  const vsStarter = drawing ? null : discordVsStarter(S, pid);
+  if ($('#dc-vs-picker').open) dcSyncVsPicker(vsStarter);
+  const spotlightId = isDiscordRound && !success && !drawing && live.discordLayout !== 'grid' ? activeTurnId : null;
   const wasActive = dc.active;
   dc.active = true;
   el.classList.remove('hidden');
@@ -6168,6 +6470,9 @@ function renderDiscord(inGame, activeTurnId, isMyTurn, orderOn, confirmOn, order
   }
 
   const lobbyN = players().filter(p => p.on && p.mode !== 'live').length;
+  const round = $('#dc-round');
+  round.textContent = `runda ${S.discordRound || 1}`;
+  round.classList.toggle('hidden', !isDiscordRound);
   $('#dc-sub').textContent = `KOD ${net.code} • ${inGame.length} w grze${lobbyN ? ` • ${lobbyN} w lobby` : ''}`;
   $('#dc-deal').classList.toggle('hidden', !net.amHost);
   $('#dc-end').classList.toggle('hidden', !net.amHost);
@@ -6185,29 +6490,61 @@ function renderDiscord(inGame, activeTurnId, isMyTurn, orderOn, confirmOn, order
   }
 
   const turnBar = $('#dc-turn-bar');
-  if (orderOn && orderIds.length) {
+  if (!drawing && !live.guessing && net.lastTurnId !== activeTurnId) {
+    const hadPrevTurn = net.lastTurnId !== null;
+    net.lastTurnId = activeTurnId;
+    if (activeTurnId && hadPrevTurn) {
+      net.turnPulseUntil = now + 600;
+      if (isMyTurn) { sfx('turn'); toast('🎤 Twoja tura!', 'ok', 2000); }
+      else sfx('queue');
+    }
+  }
+  if (vs || success || drawing || activeTurnId || (isDiscordRound && net.amHost) || orderOn) {
     turnBar.classList.remove('hidden');
-    turnBar.classList.toggle('turn-pop', now < net.turnPulseUntil);
-    const statusHtml = isMyTurn
-      ? `<span class="turn-status mine">🎤 Twoja tura! ${confirmOn ? 'Gdy skończysz, oddaj turę.' : 'Pytaj ekipę.'}</span>`
-      : `<span class="turn-status wait">${confirmOn ? '⏳ Czekamy na:' : '🗣️ Teraz mówi:'} ${esc(activeTurnPlayer ? activeTurnPlayer.nick : '?')}</span>`;
-    const hostTurnBtns = net.amHost
-      ? `<button class="btn btn-ghost btn-xs" data-act="skipTurn" title="Przejdź do następnego gracza">⏭ Pomiń</button>
-         <button class="btn btn-dark btn-xs" data-act="reshuffleOrder" title="Przetasuj kolejkę">🎲</button>`
+    turnBar.classList.toggle('turn-pop', !drawing && now < net.turnPulseUntil);
+    let statusHtml = '';
+    if (vs) statusHtml = `<span class="turn-status wait" role="status">VS: ${esc(S.players[vs.p1].nick)} i ${esc(S.players[vs.p2].nick)}</span>`;
+    else if (drawing) statusHtml = '<span class="turn-status wait" role="status">Losowanie zgadującego…</span>';
+    else if (isMyTurn) {
+      statusHtml = `<span class="turn-status mine">Twoja tura! ${confirmOn ? 'Gdy skończysz, oddaj turę.' : 'Pytaj ekipę.'}</span>`;
+    } else if (activeTurnId) {
+      statusHtml = `<span class="turn-status wait" role="status">Zgaduje ${esc(S.players[activeTurnId].nick)}</span>`;
+    }
+    const turnLocked = drawing || Boolean(live.guessing || vs || success);
+    const canConfirm = isDiscordRound && !success && !drawing && !live.guessing && activePlayer?.wid &&
+      (net.amHost || (me?.on && !isMyTurn));
+    const confirmButton = canConfirm ? '<button class="btn btn-go btn-sm" data-act="dcCorrect">Zgadł!</button>' : '';
+    const canDraw = !turnLocked && inGame.some(p => p.on && p.id !== activeTurnId);
+    const drawButton = isDiscordRound && net.amHost
+      ? `<button class="btn btn-pri btn-sm" data-act="dcDraw" ${canDraw ? '' : 'disabled'}>🎲 Losuj gracza</button>`
       : '';
-    const myTurnBtn = isMyTurn
+    const layoutButton = isDiscordRound && net.amHost && activeTurnId && !vs && !success
+      ? `<button class="btn btn-ghost btn-sm" data-act="dcLayout" data-view="${spotlightId ? 'grid' : 'spotlight'}" ${drawing ? 'disabled' : ''}>${spotlightId ? 'Widok siatki' : 'Spotlight'}</button>`
+      : '';
+    const canEndVs = vs && (net.amHost || pid === vs.p1 || pid === vs.p2);
+    const canStartVs = vsStarter && inGame.some(p => p.on && p.id !== vsStarter);
+    const vsButton = canEndVs
+      ? '<button class="btn btn-no btn-sm" data-act="dcVsEnd">Zakończ VS</button>'
+      : (canStartVs ? '<button class="btn btn-ghost btn-sm" data-act="dcVsPick">VS</button>' : '');
+    const hostTurnBtns = orderOn && net.amHost
+      ? `<button class="btn btn-ghost btn-xs" data-act="skipTurn" ${turnLocked ? 'disabled' : ''} title="Przejdź do następnego gracza">⏭ Pomiń</button>
+         <button class="btn btn-dark btn-xs" data-act="reshuffleOrder" ${drawing || vs || success ? 'disabled' : ''} title="Przetasuj kolejkę" aria-label="Przetasuj kolejkę">🔀</button>`
+      : '';
+    const myTurnBtn = orderOn && isMyTurn && !turnLocked
       ? `<button class="btn ${confirmOn ? 'btn-go' : 'btn-amber'} btn-sm btn-turn-done" data-act="nextTurn"><i class="fa-solid fa-check"></i> Skończyłem → Następny</button>`
       : '';
-    turnBar.innerHTML = `<div class="turn-top">${statusHtml}<div class="turn-cta">${myTurnBtn}${hostTurnBtns}</div></div>`;
+    updateHTML(turnBar, `<div class="turn-top">${statusHtml}<div class="turn-cta">${confirmButton}${drawButton}${layoutButton}${vsButton}${myTurnBtn}${hostTurnBtns}</div></div>`);
   } else {
     turnBar.classList.add('hidden');
-    turnBar.innerHTML = '';
+    updateHTML(turnBar, '');
   }
 
-  const me = S.players[pid];
+  if (isDiscordRound && (drawing || success || !isMyTurn)) {
+    el.querySelectorAll('button[data-act="guessStart"]').forEach(button => { button.disabled = true; });
+  }
   const pendMe = !me || (net.pend[pid] && net.pend[pid].wid === me.wid) || now < net.myCooldownUntil;
-  const disableSelfBtns = !me || !me.wid || pendMe;
-  ['#dc-ok-top', '#dc-pass-top', '#dc-ok-mob', '#dc-pass-mob'].forEach(sel => {
+  const disableSelfBtns = Boolean(success) || !me || !me.wid || pendMe;
+  ['#dc-pass-top', '#dc-pass-mob'].forEach(sel => {
     const b = $(sel);
     if (b) b.disabled = disableSelfBtns;
   });
@@ -6235,11 +6572,13 @@ function renderDiscord(inGame, activeTurnId, isMyTurn, orderOn, confirmOn, order
     const cid = child.dataset && child.dataset.pid;
     if (!cid || !inGameIds.has(cid)) child.remove();
   });
-  for (const peerId of Object.keys(dc.pcs)) {
+  for (const [peerId, entry] of Object.entries(dc.pcs)) {
     if (!inGameIds.has(peerId)) {
       dcClosePeer(peerId);
       delete dc.remoteStreams[peerId];
-      delete dc.remoteCamOn[peerId];
+    } else {
+      // Po powrocie sygnalizacji MQTT ponów restart odłożony podczas rozłączenia.
+      dcScheduleIceRestart(peerId, entry);
     }
   }
 
@@ -6251,22 +6590,21 @@ function renderDiscord(inGame, activeTurnId, isMyTurn, orderOn, confirmOn, order
       tile = dcCreateTileEl(p.id);
       grid.appendChild(tile);
     } else if (grid.children[idx] !== tile) {
-      grid.insertBefore(tile, grid.children[idx] || null);
+      movePlayerCard(grid, tile, grid.children[idx] || null);
     }
 
     const isMe = p.id === pid;
-    const w = wordById(p.wid);
-    const onTurn = p.id === activeTurnId;
+    const tileWord = dcTileWord(p, pid);
+    const w = tileWord.word;
     const isLeader = p.id === leaderId;
-    const isSp = Boolean(dc.speaking[p.id] && dc.speaking[p.id].on);
     const flash = net.cardFlash[p.id] && now < net.cardFlash[p.id].until ? net.cardFlash[p.id].r : '';
     const pend = net.pend[p.id] && net.pend[p.id].wid === p.wid;
 
     tile.classList.toggle('is-me', isMe);
     tile.classList.toggle('is-off', !p.on);
-    tile.classList.toggle('is-turn', onTurn);
+    const hue = ((326 + idx * 137.508) % 360).toFixed(2);
+    if (tile.style.getPropertyValue('--dc-tile-hue') !== hue) tile.style.setProperty('--dc-tile-hue', hue);
     tile.classList.toggle('is-leader', isLeader);
-    tile.classList.toggle('is-speaking', isSp);
     tile.classList.toggle('flash-ok-card', flash === 'ok');
     tile.classList.toggle('flash-no-card', flash === 'no');
 
@@ -6278,11 +6616,10 @@ function renderDiscord(inGame, activeTurnId, isMyTurn, orderOn, confirmOn, order
     const stream = isMe ? (dc.camOn ? dc.localCamStream : null) : (dc.remoteStreams[p.id] || null);
     dcAttachStreamToTile(p.id, stream);
 
-    // Nick + ikonki stanu
+    // Nick
     const nickEl = tile.querySelector('.dc-nick-txt');
     const nickText = p.nick + (isMe ? ' (Ty)' : '') + (p.id === S.hostId ? ' 👑' : '');
     if (nickEl && nickEl.textContent !== nickText) nickEl.textContent = nickText;
-    dcPatchSpeakingDom(p.id);
 
     // Plakietka punktów (z subtelnym pulsem przy wzroście wyniku)
     const ptsEl = tile.querySelector('.dc-pts');
@@ -6303,17 +6640,9 @@ function renderDiscord(inGame, activeTurnId, isMyTurn, orderOn, confirmOn, order
     // Dolna pigułka z hasłem
     const wordEl = tile.querySelector('.dc-word-pill');
     if (wordEl) {
-      if (isMe) {
-        wordEl.className = 'dc-word-pill is-secret';
-        wordEl.textContent = p.wid ? (pend ? 'losuję nowe…' : '? ? ? ? ?') : (S.words.length ? 'czekasz…' : 'worek pusty');
-      } else if (w) {
-        wordEl.className = 'dc-word-pill';
-        wordEl.textContent = w.t;
-        wordEl.title = `${w.t} (${w.c})`;
-      } else {
-        wordEl.className = 'dc-word-pill is-wait';
-        wordEl.textContent = '⏳ Czeka na hasło…';
-      }
+      wordEl.classList.toggle('is-wait', tileWord.waiting);
+      if (wordEl.textContent !== tileWord.text) wordEl.textContent = tileWord.text;
+      wordEl.title = tileWord.title;
     }
 
     // Przyciski sędziowania ✓ / ✕ dla pozostałych graczy
@@ -6325,12 +6654,15 @@ function renderDiscord(inGame, activeTurnId, isMyTurn, orderOn, confirmOn, order
         judgeWrap.querySelectorAll('.dc-jbtn').forEach(btn => {
           btn.dataset.id = p.id;
           btn.dataset.w = w.id;
-          btn.disabled = Boolean(pend);
+          btn.disabled = Boolean(pend || success);
         });
       }
     }
   });
 
+  dcPaintDraw(grid, drawing ? currentDraw : null, vs?.p1 || activeTurnId);
+  dcApplyLayout(grid, spotlightId, wasActive, vs);
+  dcRenderSuccess(success, now);
   if (dc.camOn && dc.localCamStream) dcConnectPeersForMyCam();
 }
 
@@ -6361,8 +6693,10 @@ function renderLiveGuess(visible, me) {
     return;
   }
   const isGuesser = guessing.pid === pid;
+  const discord = S.live.variant === 'discord';
+  const hostConfirm = discord && net.amHost;
   const word = isGuesser ? null : wordById(guessing.wid);
-  const { eligible, ok, no, required } = countLiveGuessVotes(S.players, guessing);
+  const { eligible, ok, no, required } = countLiveGuessVotes(S.players, guessing, discord ? S.hostId : null);
   const vote = guessing.votes[pid];
   const title = isGuesser ? '🎯 Zgadujesz swoje hasło!' : `🎯 ${guessing.nick} zgaduje swoje hasło!`;
   const votes = eligible
@@ -6374,7 +6708,8 @@ function renderLiveGuess(visible, me) {
   $('#guess-word').textContent = word?.t || '';
   $('#guess-word').classList.toggle('hidden', !word);
   if ($('#guess-votes').textContent !== status) $('#guess-votes').textContent = status;
-  $('#guess-actions').classList.toggle('hidden', isGuesser);
+  $('#guess-actions').classList.toggle('hidden', isGuesser || hostConfirm);
+  $('#dc-guess-confirm').classList.toggle('hidden', !hostConfirm);
   for (const button of $('#guess-actions').querySelectorAll('button')) {
     button.disabled = isGuesser || !me?.on;
     button.setAttribute('aria-pressed', String(vote === button.dataset.vote));
@@ -6425,25 +6760,7 @@ function renderLive() {
   if (showDiscord) {
     devPicker.classList.add('hidden');
     const inGame = players().filter(p => p.mode === 'live');
-    const orderOn = !!(S.live.settings && S.live.settings.randomOrder);
-    const confirmOn = !!(S.live.settings && S.live.settings.confirmTurn);
-    const orderIds = (S.live.order || []).filter(id => S.players[id] && S.players[id].mode === 'live');
-    const safeTurnIdx = orderIds.length ? (S.live.turnIdx % orderIds.length + orderIds.length) % orderIds.length : 0;
-    const activeTurnId = orderOn && orderIds.length ? orderIds[safeTurnIdx] : null;
-    const activeTurnPlayer = activeTurnId ? S.players[activeTurnId] : null;
-    const isMyTurn = activeTurnId === pid;
-    if (orderOn && activeTurnId && activeTurnId !== net.lastTurnId) {
-      const hadPrevTurn = net.lastTurnId !== null;
-      net.lastTurnId = activeTurnId;
-      if (hadPrevTurn) {
-        net.turnPulseUntil = now + 600;
-        if (isMyTurn) { sfx('turn'); toast('🎤 Twoja tura!', 'ok', 2000); }
-        else sfx('queue');
-      }
-    } else if (!orderOn) {
-      net.lastTurnId = null;
-    }
-    renderDiscord(inGame, activeTurnId, isMyTurn, orderOn, confirmOn, orderIds, activeTurnPlayer);
+    renderDiscord(inGame);
     for (const p of Object.values(S.players)) net.prevWid[p.id] = p.wid;
     return;
   }
@@ -6771,6 +7088,7 @@ function announceHistory() {
       if (net.mySessionHist.length > 20) net.mySessionHist.length = 20;
       const ac = $('#note-autoclear');
       if (ac && ac.checked) clearNotepad(true);
+      if (h.m === 'discord') continue;
 
       if (h.r === 'ok') {
         toast(`🔥 SIADŁO! Twoje hasło: „${h.w}”`, 'big', 3400);
@@ -7561,7 +7879,6 @@ const A = {
     render();
   },
   dcToggleCam() { dcToggleCam(); },
-  dcToggleMic() { dcToggleMic(); },
   dcPickCam() { dcPickCam(); },
   pickDevice(b) {
     const dev = b.dataset.dev === 'pc' ? 'pc' : 'phone';
@@ -7612,8 +7929,57 @@ const A = {
     act('nextTurn');
     toast('⏭ Następna osoba w kolejce.', 'info', 1600);
   },
+  dcDraw() { act('dcDraw'); },
+  dcLayout(b) { act('dcLayout', { view: b.dataset.view }); },
+  dcVsPick() {
+    if (!S || !dc.active) return;
+    const p1 = discordVsStarter(S, pid);
+    if (!p1) return;
+    const picker = $('#dc-vs-picker');
+    picker.dataset.p1 = p1;
+    picker.dataset.round = String(S.live.started);
+    if (dcSyncVsPicker(p1)) picker.showModal();
+  },
+  dcVsStart(b) {
+    const picker = $('#dc-vs-picker');
+    if (!picker.open) return;
+    act('dcVsStart', { p1: picker.dataset.p1, p2: b.dataset.id, round: Number(picker.dataset.round) });
+    picker.close();
+  },
+  dcVsEnd() {
+    const vs = S?.dcVs;
+    if (vs?.active) act('dcVsEnd', { p1: vs.p1, p2: vs.p2, round: S.live.started });
+  },
+  dcCorrect() {
+    if (!S || !dc.active || S.live.variant !== 'discord' || S.live.guessing || S.live.discordSuccess) return;
+    const target = discordActiveGuesser(S);
+    if (!target?.wid || (!net.amHost && target.id === pid)) return;
+    const dialog = $('#dc-correct-dialog');
+    dialog.dataset.target = target.id;
+    dialog.dataset.wid = target.wid;
+    dialog.dataset.round = String(S.live.started);
+    $('#dc-correct-text').textContent = net.amHost
+      ? `Przyznać +1 pkt za poprawną odpowiedź gracza ${target.nick}?`
+      : `Oddać głos za poprawną odpowiedzią gracza ${target.nick}?`;
+    dialog.showModal();
+  },
+  dcConfirmCorrect() {
+    const dialog = $('#dc-correct-dialog');
+    if (!dialog.open) return;
+    const { target, wid, round } = dialog.dataset;
+    dialog.close();
+    act('dcCorrect', { target, wid, round: Number(round) });
+  },
+  dcHostConfirm() {
+    const guessing = S?.live.guessing;
+    if (net.amHost && guessing) act('dcCorrect', {
+      target: guessing.pid, wid: guessing.wid, round: S.live.started, startedAt: guessing.startedAt
+    });
+  },
   reshuffleOrder() {
     if (!hostOnly() || !S || !S.live || !S.live.on || !S.live.settings || !S.live.settings.randomOrder) return;
+    if (S.live.variant === 'discord' && (S.dcVs?.active || S.live.discordSuccess ||
+        discordDrawInProgress(S.live.discordDraw, S.hostEpoch, Date.now()))) return;
     const liveIds = Object.values(S.players).filter(p => p.mode === 'live').map(p => p.id);
     S.live.order = shuffleArray(liveIds);
     S.live.turnIdx = 0;
@@ -7916,7 +8282,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 window.addEventListener('pagehide', () => {
-  if (dc.active || dc.camOn || dc.micOn) dcStopAllMedia(true);
+  if (dc.active || dc.camOn) dcStopAllMedia(true);
   if (net.joined && net.connected && !net.leaving) {
     try {
       if (!net.amHost) act('leave', { soft: true });
