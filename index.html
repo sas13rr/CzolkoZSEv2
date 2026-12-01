@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090616">
-<meta name="application-name" content="CZÓŁKO 1.2.1">
-<meta name="description" content="CZÓŁKO 1.2.1 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
-<meta property="og:title" content="CZÓŁKO 1.2.1 — Imprezowa Gra Ekipy">
-<meta property="og:description" content="CZÓŁKO 1.2.1 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
-<meta name="version" content="1.2.1">
-<title>CZÓŁKO 1.2.1 — Imprezowa Gra Ekipy</title>
+<meta name="application-name" content="CZÓŁKO 1.2.2">
+<meta name="description" content="CZÓŁKO 1.2.2 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
+<meta property="og:title" content="CZÓŁKO 1.2.2 — Imprezowa Gra Ekipy">
+<meta property="og:description" content="CZÓŁKO 1.2.2 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
+<meta name="version" content="1.2.2">
+<title>CZÓŁKO 1.2.2 — Imprezowa Gra Ekipy</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* ==========================================================================
-   CZÓŁKO 1.2.1 — DESIGN SYSTEM (Dark / Neon, Mobile-first, Safe Area)
+   CZÓŁKO 1.2.2 — DESIGN SYSTEM (Dark / Neon, Mobile-first, Safe Area)
    Paleta: fiolet • róż • cyan • lime  |  Animacje: transform + opacity
    ========================================================================== */
 :root {
@@ -1276,10 +1276,17 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   font-size: 12px;
   font-weight: 800;
 }
-.dc-top-controls {
+.dc-top .ov-title { flex: 1 0 106px; }
+.dc-room-tools, .dc-top-controls {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  min-width: 0;
 }
-#dc-turn-bar .turn-cta { flex-wrap: wrap; }
+.dc-top-controls .dc-guess-action { font-size: 15px; min-height: 44px; }
+#dc-f2f:disabled { opacity: .55; }
+@media (max-width: 760px) {
+  .dc-top-controls { width: 100%; }
+}
+body.app-phone .dc-top-controls { width: 100%; }
 .dc-action { transition: transform .12s ease, box-shadow .12s ease; }
 @media (hover: hover) {
   .dc-action:enabled:hover {
@@ -1386,10 +1393,6 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   top: 6px; right: 6px; padding: 3px 6px;
 }
 .dc-grid.is-spotlight .dc-tile:not(.is-spotlight-player) .dc-pts { font-size: 16px; }
-.dc-grid.is-spotlight .dc-tile:not(.is-spotlight-player) .dc-judge { top: 6px; left: 6px; gap: 4px; }
-.dc-grid.is-spotlight .dc-tile:not(.is-spotlight-player) .dc-jbtn {
-  width: 27px; height: 27px; border-radius: 9px; font-size: 12px;
-}
 .dc-grid.is-spotlight .dc-tile:not(.is-spotlight-player) .dc-word-pill {
   min-width: 0; max-width: calc(100% - 12px); padding: 5px 10px; font-size: 14px;
 }
@@ -1556,37 +1559,6 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   to { transform: scale(1); opacity: 1; }
 }
 
-/* Akcje sędziowania ✓ / ✕ (subtelne przy hoverze na PC, widoczne na mobile) */
-.dc-judge {
-  position: absolute;
-  top: 10px; left: 10px; z-index: 6;
-  display: flex; gap: 6px;
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: opacity .18s ease, transform .18s var(--ease-out);
-  pointer-events: none;
-}
-.dc-tile:hover .dc-judge,
-.dc-tile:focus-within .dc-judge {
-  opacity: 1; transform: none; pointer-events: auto;
-}
-@media (hover: none) {
-  .dc-judge { opacity: .94; transform: none; pointer-events: auto; }
-}
-body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; }
-.dc-jbtn {
-  width: 36px; height: 36px; border-radius: 12px; border: 1.5px solid transparent;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 15px; font-weight: 900; color: #fff;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, .55);
-  transition: transform .12s var(--ease-spring), filter .15s ease;
-}
-.dc-jbtn:active { transform: scale(.9); }
-.dc-jbtn:disabled { opacity: .35; pointer-events: none; }
-.dc-jbtn.ok { background: linear-gradient(135deg, #10a36f, #3cf0a5); color: #052116; border-color: #a6ffda; }
-.dc-jbtn.no { background: linear-gradient(135deg, #c92647, #ff4d6a); border-color: #ffa3b2; }
-
-/* Lewy dolny róg: nick i ikona kamery */
 .dc-nick-badge {
   position: absolute;
   bottom: 22px; left: 10px; z-index: 5;
@@ -1630,17 +1602,6 @@ body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; 
   font-size: 13px;
   font-weight: 700;
 }
-
-/* Dolny pasek akcji na telefonie (SIADŁO / PASS zawsze pod kciukiem) */
-.dc-mobile-bar {
-  display: none;
-  flex-shrink: 0;
-  padding: 10px 12px calc(10px + var(--safe-b));
-  background: linear-gradient(180deg, #1b1246, #0d0824);
-  border-top: 1.5px solid var(--line-hi);
-  gap: 10px;
-}
-.dc-mobile-bar .btn { flex: 1; min-width: 0; min-height: 50px; font-size: 16px; }
 
 .dc-success {
   position: absolute;
@@ -1729,18 +1690,13 @@ body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; 
 .guess-actions .btn { min-height: 52px; padding-inline: 8px; }
 .guess-actions .btn[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -3px; }
 @media (max-width: 520px) {
-  #scr-live .me-btns .btn, .dc-mobile-bar .btn { padding-inline: 6px; font-size: 14px; }
+  #scr-live .me-btns .btn { padding-inline: 6px; font-size: 14px; }
 }
 
-@media (max-width: 1020px) {
-  .dc-top-controls .lbl-txt { display: none; }
-}
 @media (max-width: 760px) {
   .dc-stage { padding: 18px 12px 26px; }
   .dc-grid { gap: 28px 12px; margin: 0; }
   .dc-tile { width: 100%; max-width: 460px; min-width: 0; }
-  .dc-top .dc-game-desktop { display: none; }
-  .dc-mobile-bar { display: flex; }
   .dc-word-pill { font-size: 17px; padding: 6px 15px; }
 }
 body.app-phone #scr-discord {
@@ -1749,14 +1705,10 @@ body.app-phone #scr-discord {
 }
 body.app-phone .dc-grid { gap: 24px 10px; margin: 0; }
 body.app-phone .dc-tile { width: 100%; max-width: 100%; min-width: 0; }
-body.app-phone .dc-top .dc-game-desktop { display: none; }
-body.app-phone .dc-mobile-bar { display: flex; }
 
 @container (max-width: 520px) {
   .dc-grid.is-vs .dc-score-badge { top: 5px; right: 5px; padding: 3px 6px; }
   .dc-grid.is-vs .dc-pts { font-size: 15px; }
-  .dc-grid.is-vs .dc-judge { top: 5px; left: 5px; gap: 3px; }
-  .dc-grid.is-vs .dc-jbtn { width: 24px; height: 24px; border-radius: 7px; font-size: 11px; }
   .dc-grid.is-vs .dc-av { width: 42px; height: 42px; font-size: 23px; }
   .dc-grid.is-vs .dc-nick-badge { bottom: 12px; }
   .dc-grid.is-vs .dc-word-pill {
@@ -1927,7 +1879,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
         <div class="logo-row">
           <div class="logo-badge" aria-hidden="true">📱</div>
           <h1><span class="h-main">CZÓŁKO</span><span class="h-io">.IO</span></h1>
-          <span id="ver-pill" class="ver-pill">1.2.1</span>
+          <span id="ver-pill" class="ver-pill">1.2.2</span>
         </div>
         <p class="hero-tag">Imprezowa gra dla całej ekipy. <b>Wszyscy widzą Twoje hasło — oprócz Ciebie.</b></p>
         <div class="feat-row">
@@ -2016,7 +1968,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <p id="enter-status" class="dim" role="status" style="text-align:center;font-size:13px"></p>
       <button id="enter-cancel" class="btn btn-dark btn-xs" data-act="cancelEnter"><i class="fa-solid fa-xmark"></i> Anuluj łączenie</button>
     </div>
-    <p class="start-foot">CZÓŁKO 1.2.1 • działa w przeglądarce — wystarczy kod pokoju</p>
+    <p class="start-foot">CZÓŁKO 1.2.2 • działa w przeglądarce — wystarczy kod pokoju</p>
   </div>
 </section>
 
@@ -2043,7 +1995,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
             <span class="row" style="gap:6px">
               <span class="dim" style="font-size:11px;font-weight:800">KOD</span>
               <b id="hdr-code">-----</b>
-              <span id="hdr-sec" class="chip lime" style="font-size:9px;padding:1px 6px">1.2.1</span>
+              <span id="hdr-sec" class="chip lime" style="font-size:9px;padding:1px 6px">1.2.2</span>
               <i class="fa-solid fa-qrcode dim" style="font-size:12px"></i>
             </span>
             <span class="row" style="gap:6px;font-size:12px;font-weight:700">
@@ -2105,25 +2057,6 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
             <div class="steps">
               <div><b>🎥</b>Kamerki P2P</div>
               <div><b>👑</b>Siatka 16:9</div>
-            </div>
-
-            <div class="live-cfg">
-              <div class="live-cfg-head">
-                <span><i class="fa-solid fa-sliders"></i> Ustawienia sesji Online</span>
-                <span class="js-live-cfg-who" style="color:#ffd77a">Tylko Host</span>
-              </div>
-              <button class="switch js-sw-order" data-act="liveSetting" data-k="liveRandomOrder">
-                <span>🎲 Losuj kolejność graczy (kolejka tur)</span>
-                <span class="tg"></span>
-              </button>
-              <button class="switch js-sw-confirm" data-act="liveSetting" data-k="liveConfirmTurn">
-                <span>✋ Wymagaj potwierdzenia przed następnym</span>
-                <span class="tg"></span>
-              </button>
-              <button class="switch js-sw-peer" data-act="liveSetting" data-k="peerJudge">
-                <span>✅ Ekipa może zaliczać karty innych</span>
-                <span class="tg"></span>
-              </button>
             </div>
 
             <div id="discord-cta"></div>
@@ -2454,29 +2387,34 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 <!-- ========================================================================= -->
 <section id="scr-discord" class="overlay hidden" aria-label="Tryb Discord — Kamerki i Awatary">
   <div class="ov-top dc-top">
-    <span id="dc-round" class="dc-round">runda 1</span>
-    <button class="btn btn-no btn-sm" data-act="exitLive" title="Wyjdź do lobby"><i class="fa-solid fa-right-from-bracket"></i><span class="lbl-txt"> Do lobby</span></button>
-    <div class="ov-title">
-      Tryb Discord <span class="chip cyan" style="font-size:10px;padding:1px 6px;vertical-align:middle">16:9 LIVE</span>
-      <small id="dc-sub">KOD • 0 w grze</small>
+    <div class="dc-room-tools" role="group" aria-label="Narzędzia pokoju">
+      <span id="dc-round" class="dc-round">runda 1</span>
+      <button class="btn btn-no btn-xs" data-act="exitLive">Do lobby</button>
+      <button class="btn btn-ghost btn-xs" data-act="quickAdd">+ Dodaj hasło</button>
+      <button id="dc-shuffle-words" class="btn btn-ghost btn-xs" data-act="dcShuffleWords" disabled>Przetasuj hasła</button>
+      <button id="dc-shuffle-order" class="btn btn-ghost btn-xs hidden" data-act="dcReshuffleOrder">Przetasuj kolejkę</button>
+      <button id="dc-end" class="btn btn-amber btn-xs hidden" data-act="endLive" title="Zakończ rundę i pokaż Podium" aria-label="Zakończ rundę"><i class="fa-solid fa-flag-checkered"></i></button>
     </div>
 
-    <div class="dc-top-controls">
+    <div class="ov-title">Tryb Discord <small id="dc-sub">KOD • 0 w grze</small></div>
+
+    <div class="dc-top-controls" role="group" aria-label="Akcje tury">
       <button id="dc-btn-cam" class="btn btn-ghost btn-sm" data-act="dcToggleCam" title="Włącz lub wyłącz kamerkę P2P">
-        <i class="fa-solid fa-video-slash"></i><span class="lbl-txt"> Kamerka</span>
+        <i class="fa-solid fa-video-slash"></i><span>Kamerka WYŁ.</span>
       </button>
       <button id="dc-btn-dev" class="btn btn-ghost btn-sm" data-act="dcPickCam" title="Wybierz kamerę" aria-label="Wybierz kamerę">
         <i class="fa-solid fa-gear"></i>
       </button>
-      <button id="dc-pass-top" class="btn btn-no btn-sm dc-game-desktop" data-act="mine" data-r="pass" title="Spasuj swoje hasło">👎 PASS</button>
-      <button type="button" class="btn btn-pri btn-sm dc-game-desktop" data-act="guessStart" disabled>🎯 Zgaduję!</button>
-      <button class="btn btn-ghost btn-sm" data-act="quickAdd" title="Dorzuć hasło" aria-label="Dorzuć hasło"><i class="fa-solid fa-plus"></i></button>
-      <button id="dc-deal" class="btn btn-ghost btn-sm hidden" data-act="dealMissing" title="Rozdaj brakujące hasła" aria-label="Rozdaj brakujące hasła"><i class="fa-solid fa-shuffle"></i></button>
-      <button id="dc-end" class="btn btn-amber btn-sm hidden" data-act="endLive" title="Zakończ rundę i pokaż Podium" aria-label="Zakończ rundę"><i class="fa-solid fa-flag-checkered"></i></button>
+      <span id="dc-f2f-wrap" title="Potrzeba min. 2 graczy">
+        <button id="dc-f2f" class="btn btn-ghost btn-sm dc-action" data-act="dcVsPick" disabled>F2F (VS)</button>
+      </span>
+      <button id="dc-guess" class="btn btn-pri btn-sm dc-guess-action" data-act="guessStart" disabled>Zgaduję!</button>
+      <button id="dc-correct" class="btn btn-go btn-sm dc-action dc-guess-action" data-act="dcCorrect" disabled>Zgadł! (+1)</button>
+      <button id="dc-next" class="btn btn-amber btn-sm" data-act="nextTurn" disabled>Następny</button>
     </div>
   </div>
 
-  <div id="dc-turn-bar" class="turn-bar hidden"></div>
+  <div id="dc-turn-bar" class="turn-bar hidden" role="status"></div>
 
   <div id="dc-stage" class="dc-stage">
     <div id="dc-feed-bar" class="dc-feed-bar">
@@ -2486,10 +2424,6 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
     <div id="dc-grid" class="dc-grid" data-cols="3" data-rows="2"></div>
   </div>
 
-  <div class="dc-mobile-bar" id="dc-mobile-bar">
-    <button id="dc-pass-mob" class="btn btn-no" data-act="mine" data-r="pass">👎 PASS</button>
-    <button type="button" class="btn btn-pri" data-act="guessStart" disabled>🎯 Zgaduję!</button>
-  </div>
   <div id="dc-success" class="dc-success" role="status" aria-hidden="true">
     <div class="dc-success-banner">
       <div class="dc-success-sparks" aria-hidden="true">
@@ -2595,11 +2529,11 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 <script>
 'use strict';
 /* ============================================================================
-   CZÓŁKO 1.2.1 — SILNIK GRY, BEZPIECZEŃSTWO I SYNCHRONIZACJA
+   CZÓŁKO 1.2.2 — SILNIK GRY, BEZPIECZEŃSTWO I SYNCHRONIZACJA
    Wydanie 1.1: nowa oprawa, system animacji, sound design (Web Audio),
    podium, kanał wydarzeń. Protokół sieciowy bez zmian (zgodny z 1.0.2).
    ============================================================================ */
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 const APP_NAME = `CZÓŁKO ${APP_VERSION}`;
 // UWAGA: identyfikatory protokołu celowo bez zmian — zgodność pokoi i stanu z 1.0.2.
 const APP_ID = 'czolko_1_0_2';
@@ -4775,6 +4709,14 @@ function advanceTurnToOnline() {
   return false;
 }
 
+function advanceDiscordTurn(previousId) {
+  const live = S.live;
+  if (live.order.length && live.order[live.turnIdx] === previousId) {
+    live.turnIdx = (live.turnIdx + 1) % live.order.length;
+  }
+  advanceTurnToOnline();
+}
+
 function removeFromTurnOrder(id) {
   if (!S || !S.live || !S.live.on || !Array.isArray(S.live.order)) return;
   const idx = S.live.order.indexOf(id);
@@ -4788,7 +4730,16 @@ function removeFromTurnOrder(id) {
 }
 
 function ensureTurnOrderIntegrity() {
-  if (!S || !S.live || !S.live.on || !S.live.settings || !S.live.settings.randomOrder) return;
+  if (!S?.live?.on) return;
+  const live = S.live;
+  if (live.variant === 'discord' && !live.settings?.randomOrder) {
+    const active = discordGuesserId(live, S.players) || S.dcVs?.p1;
+    live.settings = { ...live.settings, randomOrder: true };
+    live.order = shuffleArray(Object.values(S.players).filter(p => p.mode === 'live').map(p => p.id));
+    live.turnIdx = Math.max(0, live.order.indexOf(active));
+    advanceTurnToOnline();
+  }
+  if (!live.settings?.randomOrder) return;
   if (!Array.isArray(S.live.order)) S.live.order = [];
   const validLiveIds = new Set(Object.values(S.players).filter(p => p.mode === 'live').map(p => p.id));
   for (let i = S.live.order.length - 1; i >= 0; i--) {
@@ -4968,7 +4919,8 @@ function hostResumeDiscordSuccess() {
       player.wid = null;
       drawFor(player, success.wid);
     }
-    hostDrawDiscordGuesser(success.pid);
+    ensureTurnOrderIntegrity();
+    advanceDiscordTurn(success.pid);
     hostPublish();
   }, Math.max(0, success.startedAt + DC_SUCCESS_DURATION_MS - now));
 }
@@ -4984,9 +4936,10 @@ function discordVsPair({ dcVs, live, players }) {
 
 function discordVsStarter({ dcVs, live, players, hostId }, from) {
   if (!live?.on || live.variant !== 'discord' || live.guessing || live.discordSuccess || dcVs?.active) return null;
+  const requester = players[from];
+  if (from !== hostId && (!requester?.on || requester.mode !== 'live')) return null;
   const current = discordGuesserId(live, players);
-  if (from !== hostId && from !== current) return null;
-  const first = players[current || hostId];
+  const first = players[current || from];
   return first?.on && first.mode === 'live' ? first.id : null;
 }
 
@@ -4995,19 +4948,10 @@ function discordDrawInProgress(draw, hostEpoch, now) {
     now - draw.startedAt < DC_DRAW_DURATION_MS);
 }
 
-function hostDrawDiscordGuesser(excludeId = discordGuesserId(S.live, S.players)) {
-  const { live, players } = S;
-  if (live.guessing || live.discordSuccess || discordDrawInProgress(live.discordDraw, S.hostEpoch, Date.now())) return false;
-  const ids = Object.values(players).filter(p => p.on && p.mode === 'live').map(p => p.id);
-  const candidates = ids.filter(id => id !== excludeId);
-  if (!candidates.length) return false;
-  const winnerId = candidates[rand(candidates.length)];
-  if (live.settings?.randomOrder) {
-    ensureTurnOrderIntegrity();
-    live.turnIdx = live.order.indexOf(winnerId);
-  }
-  live.discordDraw = { id: rid('draw'), ids, winnerId, startedAt: Date.now(), hostEpoch: S.hostEpoch };
-  return true;
+function discordRoomToolsLocked(state) {
+  const live = state.live;
+  return Boolean(live.guessing || live.discordSuccess || state.dcVs?.active ||
+    discordDrawInProgress(live.discordDraw, state.hostEpoch, Date.now()));
 }
 
 function hostApply(m) {
@@ -5199,26 +5143,38 @@ function hostApply(m) {
       break;
     case 'nextTurn': {
       if (!p || !S.live.on || S.live.guessing || !S.live.settings || !S.live.settings.randomOrder) return;
-      if (S.live.variant === 'discord' && (S.dcVs?.active || S.live.discordSuccess ||
+      if (S.live.variant === 'discord' && (S.live.discordSuccess ||
           discordDrawInProgress(S.live.discordDraw, S.hostEpoch, Date.now()))) return;
       ensureTurnOrderIntegrity();
       if (!S.live.order.length) return;
       const currentId = S.live.order[S.live.turnIdx];
       if (m.from !== currentId && m.from !== S.hostId) return;
-      S.live.turnIdx = (S.live.turnIdx + 1) % S.live.order.length;
+      if (S.live.variant === 'discord') {
+        if ((m.from !== S.hostId && !p.on) || (m.round != null && m.round !== S.live.started) ||
+            (m.target != null && m.target !== currentId)) return;
+        S.dcVs = null;
+        advanceDiscordTurn(currentId);
+      } else {
+        S.live.turnIdx = (S.live.turnIdx + 1) % S.live.order.length;
+        advanceTurnToOnline();
+      }
+      break;
+    }
+    case 'dcReshuffleOrder': {
+      if (!S.live.on || S.live.variant !== 'discord' || m.from !== S.hostId || discordRoomToolsLocked(S)) return;
+      ensureTurnOrderIntegrity();
+      const current = discordGuesserId(S.live, S.players);
+      S.live.order = shuffleArray(S.live.order);
+      S.live.turnIdx = Math.max(0, S.live.order.indexOf(current));
       advanceTurnToOnline();
       break;
     }
-    case 'dcDraw': {
-      if (!S.live.on || S.live.variant !== 'discord' || m.from !== S.hostId || S.dcVs?.active) return;
-      if (!hostDrawDiscordGuesser()) return;
-      break;
-    }
-    case 'dcLayout': {
-      if (!S.live.on || S.live.variant !== 'discord' || m.from !== S.hostId || S.dcVs?.active || S.live.discordSuccess) return;
-      if (m.view !== 'grid' && m.view !== 'spotlight') return;
-      if (m.view === (S.live.discordLayout || 'spotlight')) return;
-      S.live.discordLayout = m.view;
+    case 'dcShuffleWords': {
+      if (!S.live.on || S.live.variant !== 'discord' || discordRoomToolsLocked(S) || !S.words.length) return;
+      if (m.from !== S.hostId && (!p?.on || p.mode !== 'live')) return;
+      const online = Object.values(S.players).filter(player => player.on && player.mode === 'live');
+      for (const player of online) freeWord(player);
+      for (const player of online) drawFor(player);
       break;
     }
     case 'dcVsStart': {
@@ -5259,8 +5215,8 @@ function hostStartLive(variant = 'live') {
     return;
   }
   const cfg = {
-    randomOrder: !!S.rules.liveRandomOrder,
-    confirmTurn: !!(S.rules.liveRandomOrder && S.rules.liveConfirmTurn)
+    randomOrder: modeVariant === 'discord' || !!S.rules.liveRandomOrder,
+    confirmTurn: modeVariant === 'live' && !!(S.rules.liveRandomOrder && S.rules.liveConfirmTurn)
   };
   const base = {};
   const liveIds = [];
@@ -5284,6 +5240,11 @@ function hostStartLive(variant = 'live') {
     turnIdx: 0,
     guessing: null
   };
+  if (modeVariant === 'discord' && order.length > 1) {
+    S.live.discordDraw = {
+      id: rid('draw'), ids: order.slice(), winnerId: order[0], startedAt: S.live.started, hostEpoch: S.hostEpoch
+    };
+  }
   net.liveNotifiedAt = S.live.started;
   net.liveExitPendingUntil = 0;
   net.lastTurnId = null;
@@ -5293,7 +5254,6 @@ function hostStartLive(variant = 'live') {
   fillMissing();
   hostPublish();
   if (modeVariant === 'discord') {
-    showRoundIntro('TRYB DISCORD!', cfg.randomOrder ? 'Kamerki 16:9 • Kolejność wylosowana' : 'Kamerki & Awatary 16:9');
     toast('🎥 Tryb Discord wystartował! Włącz kamerkę w grze, a rozmawiaj na Discordzie.', 'ok', 3000);
   } else {
     showRoundIntro('EKIPA LIVE!', cfg.randomOrder ? 'Kolejność wylosowana' : 'Runda startuje');
@@ -5624,8 +5584,8 @@ function render() {
       ui.discordView = isDc;
       if (isDc) ui.devicePickedAt = S.live.started;
     }
-    if (Math.abs(Date.now() - S.live.started) < 10000) {
-      showRoundIntro(isDc ? 'TRYB DISCORD!' : 'EKIPA LIVE!', isDc ? 'Kamerki & Awatary 16:9' : 'Runda startuje');
+    if (!isDc && Math.abs(Date.now() - S.live.started) < 10000) {
+      showRoundIntro('EKIPA LIVE!', 'Runda startuje');
     }
     toast(
       isDc
@@ -6222,9 +6182,10 @@ function dcUpdateControlButtons() {
   if (bCam) {
     bCam.classList.toggle('btn-dc-on', dc.camOn);
     bCam.classList.toggle('btn-ghost', !dc.camOn);
+    bCam.setAttribute('aria-pressed', String(dc.camOn));
     bCam.innerHTML = dc.camOn
-      ? '<i class="fa-solid fa-video"></i><span class="lbl-txt"> Kamerka WŁ.</span>'
-      : '<i class="fa-solid fa-video-slash"></i><span class="lbl-txt"> Kamerka</span>';
+      ? '<i class="fa-solid fa-video"></i><span>Kamerka WŁ.</span>'
+      : '<i class="fa-solid fa-video-slash"></i><span>Kamerka WYŁ.</span>';
   }
 }
 
@@ -6374,9 +6335,6 @@ function dcCreateTileEl(id) {
     </div>
     <div class="dc-top-badges">
       <span class="dc-turn-tag">Czółko</span>
-    </div>
-    <div class="dc-judge hidden">
-      <button class="dc-jbtn no" data-act="judge" data-r="pass" title="Spasowane (PAS)" aria-label="Spasuj hasło"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="dc-score-badge">
       <span class="dc-crown" aria-hidden="true">👑</span>
@@ -6577,7 +6535,6 @@ function renderDiscord(inGame) {
   const isMyTurn = activeTurnId === pid;
   const me = S.players[pid];
   const orderOn = !!live.settings?.randomOrder && !!live.order?.length;
-  const confirmOn = live.settings?.confirmTurn;
   const draw = live.discordDraw;
   const currentDraw = isDiscordRound && !success && !live.guessing && draw && draw.winnerId === activeTurnId &&
     draw.hostEpoch === S.hostEpoch && draw.ids.length > 1 ? draw : null;
@@ -6589,7 +6546,7 @@ function renderDiscord(inGame) {
   }
   const vsStarter = drawing ? null : discordVsStarter(S, pid);
   if ($('#dc-vs-picker').open) dcSyncVsPicker(vsStarter);
-  const spotlightId = isDiscordRound && !success && !drawing && live.discordLayout !== 'grid' ? activeTurnId : null;
+  const spotlightId = isDiscordRound && !success && !drawing ? activeTurnId : null;
   const wasActive = dc.active;
   dc.active = true;
   el.classList.remove('hidden');
@@ -6607,7 +6564,6 @@ function renderDiscord(inGame) {
   round.textContent = `runda ${S.discordRound || 1}`;
   round.classList.toggle('hidden', !isDiscordRound);
   $('#dc-sub').textContent = `KOD ${net.code} • ${inGame.length} w grze${lobbyN ? ` • ${lobbyN} w lobby` : ''}`;
-  $('#dc-deal').classList.toggle('hidden', !net.amHost);
   $('#dc-end').classList.toggle('hidden', !net.amHost);
   const dcc = $('#dc-clock');
   if (dcc) dcc.textContent = '⏱ ' + fmtClock(now - (S.live.started || now));
@@ -6632,55 +6588,37 @@ function renderDiscord(inGame) {
       else sfx('queue');
     }
   }
-  if (vs || success || drawing || activeTurnId || (isDiscordRound && net.amHost) || orderOn) {
-    turnBar.classList.remove('hidden');
-    turnBar.classList.toggle('turn-pop', !drawing && now < net.turnPulseUntil);
-    let statusHtml = '';
-    if (vs) statusHtml = `<span class="turn-status wait" role="status">VS: ${esc(S.players[vs.p1].nick)} i ${esc(S.players[vs.p2].nick)}</span>`;
-    else if (drawing) statusHtml = '<span class="turn-status wait" role="status">Losowanie zgadującego…</span>';
-    else if (isMyTurn) {
-      statusHtml = `<span class="turn-status mine">Twoja tura! ${confirmOn ? 'Gdy skończysz, oddaj turę.' : 'Pytaj ekipę.'}</span>`;
-    } else if (activeTurnId) {
-      statusHtml = `<span class="turn-status wait" role="status">Zgaduje ${esc(S.players[activeTurnId].nick)}</span>`;
-    }
-    const turnLocked = drawing || Boolean(live.guessing || vs || success);
-    const canConfirm = isDiscordRound && !success && !drawing && !live.guessing && activePlayer?.wid &&
-      (net.amHost || (me?.on && !isMyTurn));
-    const confirmButton = canConfirm ? '<button class="btn btn-go btn-sm dc-action" data-act="dcCorrect">Zgadł!</button>' : '';
-    const canDraw = !turnLocked && inGame.some(p => p.on && p.id !== activeTurnId);
-    const drawButton = isDiscordRound && net.amHost
-      ? `<button class="btn btn-pri btn-sm dc-action" data-act="dcDraw" ${canDraw ? '' : 'disabled'}>🎲 Losuj gracza</button>`
-      : '';
-    const layoutButton = isDiscordRound && net.amHost && activeTurnId && !vs && !success
-      ? `<button class="btn btn-ghost btn-sm" data-act="dcLayout" data-view="${spotlightId ? 'grid' : 'spotlight'}" ${drawing ? 'disabled' : ''}>${spotlightId ? 'Widok siatki' : 'Spotlight'}</button>`
-      : '';
-    const canEndVs = vs && (net.amHost || pid === vs.p1 || pid === vs.p2);
-    const canStartVs = vsStarter && inGame.some(p => p.on && p.id !== vsStarter);
-    const vsButton = canEndVs
-      ? '<button class="btn btn-no btn-sm" data-act="dcVsEnd">Zakończ VS</button>'
-      : (canStartVs ? '<button class="btn btn-ghost btn-sm dc-action" data-act="dcVsPick">VS</button>' : '');
-    const hostTurnBtns = orderOn && net.amHost
-      ? `<button class="btn btn-ghost btn-xs" data-act="skipTurn" ${turnLocked ? 'disabled' : ''} title="Przejdź do następnego gracza">⏭ Pomiń</button>
-         <button class="btn btn-dark btn-xs" data-act="reshuffleOrder" ${drawing || vs || success ? 'disabled' : ''} title="Przetasuj kolejkę" aria-label="Przetasuj kolejkę">🔀</button>`
-      : '';
-    const myTurnBtn = orderOn && isMyTurn && !turnLocked
-      ? `<button class="btn ${confirmOn ? 'btn-go' : 'btn-amber'} btn-sm btn-turn-done" data-act="nextTurn"><i class="fa-solid fa-check"></i> Skończyłem → Następny</button>`
-      : '';
-    updateHTML(turnBar, `<div class="turn-top">${statusHtml}<div class="turn-cta">${confirmButton}${drawButton}${layoutButton}${vsButton}${myTurnBtn}${hostTurnBtns}</div></div>`);
-  } else {
-    turnBar.classList.add('hidden');
-    updateHTML(turnBar, '');
-  }
+  let status = '';
+  if (vs) status = `F2F · ${S.players[vs.p1].nick} i ${S.players[vs.p2].nick}`;
+  else if (success) status = 'Przerwa';
+  else if (drawing) status = 'Losowanie kolejki…';
+  else if (isMyTurn) status = 'Twoja tura!';
+  else if (activePlayer) status = `Zgaduje ${activePlayer.nick}`;
+  turnBar.classList.toggle('hidden', !status);
+  turnBar.classList.toggle('turn-pop', !drawing && now < net.turnPulseUntil);
+  if (turnBar.textContent !== status) turnBar.textContent = status;
 
-  if (isDiscordRound && (drawing || success || !isMyTurn)) {
-    el.querySelectorAll('button[data-act="guessStart"]').forEach(button => { button.disabled = true; });
-  }
-  const pendMe = !me || (net.pend[pid] && net.pend[pid].wid === me.wid) || now < net.myCooldownUntil;
-  const disableSelfBtns = Boolean(success) || !me || !me.wid || pendMe;
-  ['#dc-pass-top', '#dc-pass-mob'].forEach(sel => {
-    const b = $(sel);
-    if (b) b.disabled = disableSelfBtns;
-  });
+  const paused = drawing || Boolean(live.guessing || success);
+  const onlineCount = inGame.filter(p => p.on).length;
+  const canPlay = Boolean(me?.on);
+  const canEndVs = vs && (net.amHost || pid === vs.p1 || pid === vs.p2);
+  const f2f = $('#dc-f2f');
+  const f2fText = canEndVs ? 'Zakończ F2F (VS)' : 'F2F (VS)';
+  f2f.dataset.act = canEndVs ? 'dcVsEnd' : 'dcVsPick';
+  f2f.disabled = !canEndVs && (onlineCount < 2 || !vsStarter);
+  if (f2f.textContent !== f2fText) f2f.textContent = f2fText;
+  const f2fHint = onlineCount < 2 ? 'Potrzeba min. 2 graczy' : '';
+  f2f.title = $('#dc-f2f-wrap').title = f2fHint;
+  f2f.setAttribute('aria-label', f2fHint ? f2fText + '. ' + f2fHint : f2fText);
+
+  const shuffleOrder = $('#dc-shuffle-order');
+  shuffleOrder.classList.toggle('hidden', !(isDiscordRound && net.amHost));
+  shuffleOrder.disabled = paused || Boolean(vs) || onlineCount < 2;
+  $('#dc-shuffle-words').disabled = !isDiscordRound || paused || Boolean(vs) || !canPlay || !S.words.length;
+  $('#dc-guess').disabled = paused || !me?.wid || !canPlay || (isDiscordRound && !isMyTurn);
+  $('#dc-correct').disabled = !isDiscordRound || paused || !activePlayer?.wid ||
+    (!net.amHost && (!canPlay || isMyTurn));
+  $('#dc-next').disabled = paused || !orderOn || !activeTurnId || (!net.amHost && (!canPlay || !isMyTurn));
 
   // Lider rundy/wyniku (najwięcej punktów > 0)
   let leaderId = null, bestScore = 0, bestOk = -1;
@@ -6715,8 +6653,6 @@ function renderDiscord(inGame) {
     }
   }
 
-  const canJudgeOthers = net.amHost || !!S.rules.peerJudge;
-
   inGame.forEach((p, idx) => {
     let tile = grid.querySelector(`.dc-tile[data-pid="${CSS.escape ? CSS.escape(p.id) : p.id}"]`);
     if (!tile) {
@@ -6728,10 +6664,8 @@ function renderDiscord(inGame) {
 
     const isMe = p.id === pid;
     const tileWord = dcTileWord(p, pid);
-    const w = tileWord.word;
     const isLeader = p.id === leaderId;
     const flash = net.cardFlash[p.id] && now < net.cardFlash[p.id].until ? net.cardFlash[p.id].r : '';
-    const pend = net.pend[p.id] && net.pend[p.id].wid === p.wid;
 
     tile.classList.toggle('is-me', isMe);
     tile.classList.toggle('is-off', !p.on);
@@ -6768,19 +6702,6 @@ function renderDiscord(inGame) {
       wordEl.title = tileWord.title;
     }
 
-    // Przyciski sędziowania ✓ / ✕ dla pozostałych graczy
-    const judgeWrap = tile.querySelector('.dc-judge');
-    if (judgeWrap) {
-      const showJudge = !isMe && canJudgeOthers && Boolean(w);
-      judgeWrap.classList.toggle('hidden', !showJudge);
-      if (showJudge) {
-        judgeWrap.querySelectorAll('.dc-jbtn').forEach(btn => {
-          btn.dataset.id = p.id;
-          btn.dataset.w = w.id;
-          btn.disabled = Boolean(pend || success);
-        });
-      }
-    }
   });
 
   dcPaintDraw(grid, drawing ? currentDraw : null, vs?.p1 || activeTurnId);
@@ -8044,7 +7965,8 @@ const A = {
   nextTurn() {
     if (!S || !S.live || !S.live.on || !S.live.settings || !S.live.settings.randomOrder) return;
     sfx('tick');
-    act('nextTurn');
+    const live = S.live;
+    act('nextTurn', live.variant === 'discord' ? { round: live.started, target: live.order[live.turnIdx] } : {});
   },
   skipTurn() {
     if (!hostOnly() || !S || !S.live || !S.live.on || !S.live.settings || !S.live.settings.randomOrder) return;
@@ -8052,8 +7974,8 @@ const A = {
     act('nextTurn');
     toast('⏭ Następna osoba w kolejce.', 'info', 1600);
   },
-  dcDraw() { act('dcDraw'); },
-  dcLayout(b) { act('dcLayout', { view: b.dataset.view }); },
+  dcReshuffleOrder() { act('dcReshuffleOrder'); },
+  dcShuffleWords() { act('dcShuffleWords'); },
   dcVsPick() {
     if (!S || !dc.active) return;
     const p1 = discordVsStarter(S, pid);
@@ -8101,8 +8023,7 @@ const A = {
   },
   reshuffleOrder() {
     if (!hostOnly() || !S || !S.live || !S.live.on || !S.live.settings || !S.live.settings.randomOrder) return;
-    if (S.live.variant === 'discord' && (S.dcVs?.active || S.live.discordSuccess ||
-        discordDrawInProgress(S.live.discordDraw, S.hostEpoch, Date.now()))) return;
+    if (S.live.variant === 'discord') { act('dcReshuffleOrder'); return; }
     const liveIds = Object.values(S.players).filter(p => p.mode === 'live').map(p => p.id);
     S.live.order = shuffleArray(liveIds);
     S.live.turnIdx = 0;
@@ -8367,7 +8288,7 @@ $('#guess-dialog').addEventListener('cancel', e => {
 });
 
 /* 1.1 — mikrointerakcje: fala (ripple) + dźwięk kliknięcia, jeden delegowany listener */
-const CLICKABLE = '.btn, .tabs button, .seg button, .lobby-cat-btn, .switch, .mini, .cats button, .av-grid button, .code-chip, .note-tags button, .witem .x, .view-sw button, .mobile-dock button, .react-btn, .wfilters button, .dc-jbtn';
+const CLICKABLE = '.btn, .tabs button, .seg button, .lobby-cat-btn, .switch, .mini, .cats button, .av-grid button, .code-chip, .note-tags button, .witem .x, .view-sw button, .mobile-dock button, .react-btn, .wfilters button';
 const OWN_SOUND = '[data-act="mine"], [data-act="fhRes"], [data-act="judge"], [data-act="sound"], [data-act="fhGo"], [data-act="fhAgain"], [data-act="startLive"], [data-act="startDiscord"], [data-act="react"]';
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest(CLICKABLE);

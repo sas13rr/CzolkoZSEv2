@@ -297,6 +297,18 @@ test('Tryb Discord keeps camera controls and muted video, without microphone UI 
 const discordCore = inlineScript.match(/const DC_RTC_CONFIG =[\s\S]*?(?=function renderDiscord\()/);
 assert.ok(discordCore);
 
+test('Discord has one action bar and keeps F2F visible in a one-player room', () => {
+  const screen = html.match(/<section id="scr-discord"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(screen);
+  assert.equal((screen.match(/data-act="guessStart"/g) || []).length, 1);
+  assert.equal((screen.match(/data-act="nextTurn"/g) || []).length, 1);
+  assert.match(screen, /dc-room-tools[\s\S]*?\+ Dodaj hasło[\s\S]*?Przetasuj hasła[\s\S]*?Przetasuj kolejkę/);
+  assert.match(screen, /id="dc-shuffle-order"[^>]*hidden/);
+  assert.match(screen, /title="Potrzeba min\. 2 graczy"\s*>\s*<button id="dc-f2f"[^>]*disabled>F2F \(VS\)/);
+  assert.match(screen, /Zgadł! \(\+1\)/);
+  assert.doesNotMatch(screen, /PASS|skipTurn|Losuj gracza|Widok siatki/);
+});
+
 type DiscordDraw = { id: string; ids: string[]; winnerId: string; startedAt: number; hostEpoch: number };
 type DiscordVs = { active: boolean; p1: string; p2: string };
 type DiscordSuccess = { id: string; pid: string; wid: string; word: string; startedAt: number; hostEpoch: number };
@@ -700,7 +712,6 @@ function liveGuessFixture(variant = 'live', now = Date.now) {
     live: {
       on: true, variant, started: 1000, base: {}, order: ['guesser', 'offline', 'first', 'second'], turnIdx: 0,
       settings: { randomOrder: true },
-      discordLayout: undefined as 'grid' | 'spotlight' | undefined,
       discordDraw: undefined as DiscordDraw | undefined,
       discordSuccess: undefined as DiscordSuccess | null | undefined,
       guessing: null as null | { pid: string; wid: string; startedAt: number; votes: Record<string, string> },
@@ -708,8 +719,8 @@ function liveGuessFixture(variant = 'live', now = Date.now) {
     }
   };
   const functions = ['hostApply', 'reconcileLiveGuess', 'countLiveGuessVotes', 'record', 'drawFor',
-    'advanceTurnToOnline', 'removeFromTurnOrder', 'ensureTurnOrderIntegrity', 'checkLiveEmpty', 'emptyLiveState',
-    'hostEndLive', 'hostStartLive', 'discordGuesserId', 'discordDrawInProgress', 'hostDrawDiscordGuesser',
+    'advanceTurnToOnline', 'advanceDiscordTurn', 'removeFromTurnOrder', 'ensureTurnOrderIntegrity', 'checkLiveEmpty', 'emptyLiveState',
+    'hostEndLive', 'hostStartLive', 'discordGuesserId', 'discordDrawInProgress', 'discordRoomToolsLocked',
     'discordVsPair', 'discordVsStarter', 'discordActiveGuesser', 'startLiveGuess', 'hostAcceptDiscordGuess',
     'hostResumeDiscordSuccess', 'shuffleArray'];
   const body = functions.map(name => {
@@ -725,7 +736,7 @@ function liveGuessFixture(variant = 'live', now = Date.now) {
     checkRateLimit: () => true, hostOnly: () => true, markDirty: () => {}, hostPublish: () => {},
     rand: () => 0, rid: () => 'draw-' + now(), fillMissing: () => {}, toast: () => {}, showRoundIntro: () => {},
     wordById: (wid: string) => S.words.find(w => w.id === wid),
-    freeWord: (p: typeof guesser) => { p.wid = null; }
+    freeWord: (p: typeof guesser) => { S.used = S.used.filter(id => id !== p.wid); p.wid = null; }
   });
   const send = (t: string, from: string, fields = {}) => hostApply({ t, from, gen: S.gen, ...fields });
   const start = () => {
@@ -737,19 +748,33 @@ function liveGuessFixture(variant = 'live', now = Date.now) {
   return { S, guesser, players, send, start, vote, hostEndLive, hostStartLive, discordGuesserId, timers, hostResumeDiscordSuccess };
 }
 
-test('the initial Discord turn queue shuffles online players and the next draw selects another player', () => {
-  const { S, hostStartLive, send } = liveGuessFixture('discord');
-  S.rules.liveRandomOrder = true;
+test('Discord shuffles once at startup, skips offline players and cycles without another draw', () => {
+  let now = 10_000;
+  const { S, hostStartLive, send } = liveGuessFixture('discord', () => now);
   hostStartLive('discord');
   const order = Array.from(S.live.order);
+  const draw = S.live.discordDraw;
+  assert.equal(S.live.settings.randomOrder, true);
   assert.deepEqual(order, ['host', 'first', 'second', 'guesser']);
-  send('dcDraw', 'host');
-  assert.equal(S.live.order[S.live.turnIdx], 'guesser');
+  assert.deepEqual(Array.from(draw!.ids), order);
+  assert.equal(draw!.winnerId, 'host');
+  send('nextTurn', 'host', { round: S.live.started, target: 'host' });
+  assert.equal(S.live.order[S.live.turnIdx], 'host');
+
+  now += 2000;
+  send('nextTurn', 'first', { round: S.live.started, target: 'host' });
+  assert.equal(S.live.order[S.live.turnIdx], 'host');
+  for (const [current, next] of [['host', 'first'], ['first', 'second'], ['second', 'guesser'], ['guesser', 'host']]) {
+    const action = { round: S.live.started, target: current };
+    send('nextTurn', current, action);
+    send('nextTurn', 'host', action);
+    assert.equal(S.live.order[S.live.turnIdx], next);
+  }
+  assert.equal(S.live.discordDraw, draw);
   assert.deepEqual(Array.from(S.live.order).filter(id => id !== 'offline'), order);
-  assert.deepEqual(Array.from(S.live.discordDraw!.ids), ['guesser', 'host', 'first', 'second']);
 });
 
-test('Discord Host confirms once, reveals the old word for 2.5 seconds and then draws a new word and turn', () => {
+test('Discord Host confirms once, reveals the old word for 2.5 seconds and then deals a new word and advances the queue', () => {
   let now = 10_000;
   const { S, guesser, send, timers } = liveGuessFixture('discord', () => now);
   const correct = { target: 'guesser', round: S.live.started, wid: 'secret' };
@@ -762,7 +787,7 @@ test('Discord Host confirms once, reveals the old word for 2.5 seconds and then 
   send('dcVsStart', 'guesser', { round: correct.round, p1: 'guesser', p2: 'first' });
   send('dcCorrect', 'host', correct);
   send('dcCorrect', 'host', correct);
-  send('dcDraw', 'host');
+  send('nextTurn', 'host', { round: S.live.started, target: 'guesser' });
   assert.equal(guesser.score, 1);
   assert.equal(guesser.wid, 'secret');
   assert.equal(S.dcVs, null);
@@ -777,7 +802,19 @@ test('Discord Host confirms once, reveals the old word for 2.5 seconds and then 
   assert.equal(S.live.discordSuccess, null);
   assert.equal(guesser.wid, 'new');
   assert.equal(guesser.score, 1);
-  assert.equal((S.live.discordDraw as DiscordDraw | undefined)?.winnerId, 'first');
+  assert.equal(S.live.order[S.live.turnIdx], 'first');
+  assert.equal(S.live.discordDraw, undefined);
+});
+
+test('Discord keeps the next player in place if the previous guesser leaves during intermission', () => {
+  let now = 10_000;
+  const { S, send, timers } = liveGuessFixture('discord', () => now);
+  send('dcCorrect', 'host', { target: 'guesser', round: S.live.started, wid: 'secret' });
+  send('exit', 'guesser');
+  assert.equal(S.live.order[S.live.turnIdx], 'first');
+  now += 2500;
+  timers[0].run();
+  assert.equal(S.live.order[S.live.turnIdx], 'first');
 });
 
 test('Discord peer votes require a majority and a resumed Host completes the same result once', () => {
@@ -809,75 +846,70 @@ test('Discord peer votes require a majority and a resumed Host completes the sam
   assert.equal(guesser.wid, 'new');
 });
 
-test('only the Host draws an online Discord guesser and duplicate draws cannot change the result', () => {
-  let now = 10_000;
-  const { S, players, send, discordGuesserId } = liveGuessFixture('discord', () => now);
-  players.first.wid = 'new';
-  send('dcDraw', 'first');
+test('only the Host can reshuffle the Discord queue and the current player keeps their turn', () => {
+  const { S, players, send } = liveGuessFixture('discord');
+  const before = Array.from(S.live.order);
+  send('dcReshuffleOrder', 'first');
+  assert.deepEqual(Array.from(S.live.order), before);
+
+  const newcomer = { ...players.first, id: 'newcomer', mode: 'lobby' };
+  Object.assign(S.players, { newcomer });
+  send('enter', newcomer.id, { mode: 'live' });
+  assert.equal(S.live.order.at(-1), newcomer.id);
+  const afterJoin = Array.from(S.live.order);
+  send('dcReshuffleOrder', 'host');
+  assert.notDeepEqual(Array.from(S.live.order), afterJoin);
+  assert.deepEqual(new Set(S.live.order), new Set(afterJoin));
+  assert.equal(S.live.order[S.live.turnIdx], 'guesser');
   assert.equal(S.live.discordDraw, undefined);
-  send('dcDraw', 'host');
-  const initial = S.live.discordDraw as DiscordDraw | undefined;
-  assert.ok(initial);
-  assert.deepEqual(Array.from(initial.ids), ['guesser', 'first', 'second']);
-  assert.equal(initial.winnerId, 'first');
-  assert.equal(discordGuesserId(S.live, players), 'first');
-  send('dcDraw', 'host');
-  send('nextTurn', 'first');
-  send('guessStart', 'first');
-  assert.equal(S.live.discordDraw, initial);
-  assert.equal(discordGuesserId(S.live, players), 'first');
-  assert.equal(S.live.guessing, null);
-
-  now += 2000;
-  send('guessStart', 'first');
-  send('dcDraw', 'host');
-  assert.equal(S.live.discordDraw, initial); // An active guess cannot be interrupted.
-  S.live.guessing = null;
-  S.live.settings.randomOrder = false;
-  send('dcDraw', 'host');
-  assert.notEqual(S.live.discordDraw, initial);
-  assert.equal(discordGuesserId(S.live, players), 'guesser');
-});
-
-test('only the Host changes the shared view in a Discord round', () => {
-  const { S, send } = liveGuessFixture('discord');
-  send('dcLayout', 'first', { view: 'grid' });
-  send('dcLayout', 'host', { view: 'invalid' });
-  assert.equal(S.live.discordLayout, undefined);
-  send('dcLayout', 'host', { view: 'grid' });
-  assert.equal(S.live.discordLayout, 'grid');
-  send('dcLayout', 'host', { view: 'spotlight' });
-  assert.equal(S.live.discordLayout, 'spotlight');
 
   const local = liveGuessFixture();
-  local.send('dcLayout', 'host', { view: 'grid' });
-  assert.equal(local.S.live.discordLayout, undefined);
+  const localOrder = local.S.live.order;
+  local.send('dcReshuffleOrder', 'host');
+  assert.equal(local.S.live.order, localOrder);
 });
 
-test('Discord VS validates the round and pair, lets only the Host or guesser start, and preserves the layout choice', () => {
+test('reshuffling Discord words deals a fresh set without changing the queue or scores', () => {
+  const { S, players, send } = liveGuessFixture('discord');
+  S.words.push({ id: 'extra', t: 'Zapas', by: 'host' }, { id: 'offline-word', t: 'Offline', by: 'host' });
+  players.offline.wid = 'offline-word';
+  Object.assign(players.guesser, { last: players.guesser.wid });
+  const order = S.live.order;
+  send('dcShuffleWords', 'offline');
+  assert.equal(players.guesser.wid, 'secret');
+  send('dcShuffleWords', 'first');
+  assert.equal(players.guesser.wid, 'new');
+  assert.equal(players.offline.wid, 'offline-word');
+  const dealt = [players.guesser.wid, players.first.wid, players.second.wid];
+  assert.ok(dealt.every(Boolean));
+  assert.equal(new Set(dealt).size, 3);
+  assert.equal(S.live.order, order);
+  assert.equal(S.hist.length, 0);
+});
+
+test('Discord F2F is available to online players and the next turn closes it', () => {
   const { S, send } = liveGuessFixture('discord');
   const pair = { p1: 'guesser', p2: 'first', round: S.live.started };
-  send('dcLayout', 'host', { view: 'grid' });
-  send('dcVsStart', 'second', pair);
+  send('dcVsStart', 'offline', pair);
   send('dcVsStart', 'guesser', { ...pair, p2: 'offline' });
   send('dcVsStart', 'guesser', { ...pair, p2: 'guesser' });
   send('dcVsStart', 'host', { ...pair, p1: 'host' });
   send('dcVsStart', 'host', { ...pair, round: 1 });
   assert.equal(S.dcVs, null);
 
-  send('dcVsStart', 'guesser', pair);
+  send('dcVsStart', 'second', pair);
   assert.deepEqual(structuredClone(S.dcVs), { active: true, p1: 'guesser', p2: 'first' });
   send('dcVsStart', 'host', { ...pair, p2: 'second' });
   send('dcVsEnd', 'second', pair);
   send('dcVsEnd', 'host', { ...pair, p2: 'second' });
-  send('nextTurn', 'guesser');
-  send('dcLayout', 'host', { view: 'spotlight' });
   assert.deepEqual(structuredClone(S.dcVs), { active: true, p1: 'guesser', p2: 'first' });
   assert.equal(S.live.order[S.live.turnIdx], 'guesser');
-  assert.equal(S.live.discordLayout, 'grid');
   send('dcVsEnd', 'first', pair);
   assert.equal(S.dcVs, null);
-  assert.equal(S.live.discordLayout, 'grid');
+  send('dcVsStart', 'guesser', pair);
+  send('nextTurn', 'guesser', { round: pair.round, target: pair.p1 });
+  assert.equal(S.dcVs, null);
+  assert.equal(S.live.order[S.live.turnIdx], 'first');
 });
 
 test('Discord VS clears when someone leaves or the round ends', () => {
@@ -904,9 +936,7 @@ test('Discord VS clears when someone leaves or the round ends', () => {
 });
 
 test('Discord round numbers count sessions started in the same room', () => {
-  const { S, send, hostStartLive, hostEndLive } = liveGuessFixture();
-  send('dcDraw', 'host');
-  assert.equal(S.live.discordDraw, undefined);
+  const { S, hostStartLive, hostEndLive } = liveGuessFixture();
   hostStartLive('discord');
   assert.equal(S.discordRound, 1);
   hostEndLive();
