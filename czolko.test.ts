@@ -15,7 +15,7 @@ test('index.html inline script parses with zero syntax errors', () => {
 test('sync constants, CSS GPU offload, and clock-skew removal are present', () => {
   assert.match(inlineScript, /HOST_ACCEPT_TIMEOUT_MS\s*=\s*20000/);
   assert.match(inlineScript, /HOST_TAKEOVER_BASE_MS\s*=\s*25000/);
-  assert.match(inlineScript, /GIF_MAX_BYTES\s*=\s*350\s*\*\s*1024/);
+  assert.match(inlineScript, /GIF_MAX_BYTES\s*=\s*1\.5\s*\*\s*1024\s*\*\s*1024/);
   assert.doesNotMatch(inlineScript, /Date\.now\(\)\s*-\s*\(st\.ts\s*\|\|\s*0\)\s*<\s*28000/);
   assert.match(inlineScript, /waitPeek\(3500\)/);
   assert.match(inlineScript, /probeHostAlive\(cur,\s*2500\)/);
@@ -25,6 +25,54 @@ test('sync constants, CSS GPU offload, and clock-skew removal are present', () =
   const loopMatch = inlineScript.match(/function loopTick\(\)\s*\{([\s\S]*?)\n\}/);
   assert.ok(loopMatch, 'loopTick should exist');
   assert.doesNotMatch(loopMatch[1], /renderHeader\(\)/);
+});
+
+test('a 1.5 MiB GIF crosses the avatar topic in bounded packets and assembles out of order', () => {
+  const limits = inlineScript.match(/const GIF_MAX_BYTES = [\s\S]*?(?=const CODE_MIN)/);
+  const transport = inlineScript.match(/function isAvatarDataUrl\(img\) \{[\s\S]*?(?=\/\* ---------- ODBIÓR)/);
+  assert.ok(limits && transport);
+  const gif = 'data:image/gif;base64,' + 'A'.repeat(2 * 1024 * 1024);
+  const profile = { img: gif };
+  const messages: { topic: string; payload: string; retain: boolean }[] = [];
+  const net = { avatars: { sender: '' }, avatarParts: new Map() };
+  let renders = 0;
+  const ctx = vm.createContext({
+    pid: 'sender',
+    profile,
+    net,
+    rid: () => 'avrevision',
+    pub: (topic: string, packet: unknown, retain: boolean) => messages.push({ topic, payload: JSON.stringify(packet), retain }),
+    scheduleRender: () => { renders++; }
+  });
+  const { publishAvatar, receiveAvatar } = vm.runInContext(
+    `${limits[0]}\n${transport[0]}\n({ publishAvatar, receiveAvatar });`,
+    ctx
+  );
+  publishAvatar();
+  assert.equal(messages.length, 4);
+  assert.ok(messages.every(m => m.retain && Buffer.byteLength(m.payload) < 1024 * 1024));
+
+  ctx.pid = 'receiver';
+  for (const [i, message] of messages.slice().reverse().entries()) {
+    receiveAvatar(message.topic.slice(3), message.payload);
+    if (i < messages.length - 1) assert.equal(renders, 0);
+  }
+  assert.equal(net.avatars.sender, gif);
+  assert.equal(renders, 1);
+  assert.equal(net.avatarParts.size, 0);
+  for (const message of messages) receiveAvatar(message.topic.slice(3), message.payload);
+  assert.equal(renders, 1);
+
+  profile.img = 'data:image/gif;base64,AAAA';
+  messages.length = 0;
+  ctx.pid = 'sender';
+  publishAvatar();
+  assert.deepEqual(messages, [{ topic: 'av/sender', payload: JSON.stringify({ img: profile.img }), retain: true }]);
+  ctx.pid = 'receiver';
+  receiveAvatar('sender', messages[0].payload);
+  receiveAvatar('sender', '');
+  assert.equal(net.avatars.sender, undefined);
+  assert.equal(renders, 3);
 });
 
 test('QRGen produces ISO/IEC 18004 compliant format bits, matrices, and SVG', () => {

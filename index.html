@@ -2317,8 +2317,11 @@ const APP_NAME = `CZÓŁKO ${APP_VERSION}`;
 const APP_ID = 'czolko_1_0_2';
 const ROOT = 'czolko_io_pl_v102';
 
-const GIF_MAX_BYTES = 350 * 1024;      // bezpieczny limit sieciowy 350 KB dla animowanego GIF-a
-const AVATAR_MAX_CHARS = 520000;
+const GIF_MAX_BYTES = 1.5 * 1024 * 1024;
+const AVATAR_MAX_CHARS = 4 * Math.ceil(GIF_MAX_BYTES / 3) + 32;
+const AVATAR_SINGLE_CHARS = 520000;
+const AVATAR_PART_CHARS = 700 * 1024;
+const AVATAR_MAX_PARTS = Math.ceil(AVATAR_MAX_CHARS / AVATAR_PART_CHARS);
 const CODE_MIN = 3;
 const CODE_MAX = 6;
 const CODE_GEN_LEN = 5;
@@ -3043,18 +3046,93 @@ try {
 if (!pid) { pid = rid('p'); try { sessionStorage.setItem('cz10_pid', pid); } catch {} }
 if (!myToken) { myToken = rid('t'); try { sessionStorage.setItem('cz10_tok', myToken); } catch {} }
 
-const profile = Object.assign({ nick: '', av: '😎', img: null }, store.get('cz10_profile', {}));
-function saveProfile() {
-  const res = store.set('cz10_profile', profile);
-  if (!res.ok) {
-    // Fallback przy QuotaExceededError: zachowaj nick i emoji w localStorage, obrazek zostaje w pamięci sesji
-    const slim = { nick: profile.nick, av: profile.av, img: null };
-    store.set('cz10_profile', slim);
-    if (profile.img && !net.quotaWarned) {
-      net.quotaWarned = true;
-      toast('Brak miejsca w pamięci przeglądarki — awatar działa w tej sesji, ale nie zapisze się po odświeżeniu.', 'warn', 4200);
-    }
+const profile = { nick: '', av: '😎', img: null, hasImg: false };
+let avatarRevision = 0;
+let avatarSelection = 0;
+let avatarReady = Promise.resolve();
+
+const avatarStorage = (() => {
+  let memory = null;
+  let dbPromise;
+
+  function open() {
+    return new Promise(resolve => {
+      try {
+        const request = indexedDB.open('czolko-profile', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('avatars');
+        request.onsuccess = () => {
+          const db = request.result;
+          db.onversionchange = () => { db.close(); dbPromise = undefined; };
+          resolve(db);
+        };
+        request.onerror = request.onblocked = () => resolve(null);
+      } catch { resolve(null); }
+    });
   }
+
+  async function access(mode, operation) {
+    const db = await (dbPromise ||= open());
+    if (!db) return { ok: false };
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction('avatars', mode);
+        const request = operation(tx.objectStore('avatars'));
+        tx.oncomplete = () => resolve({ ok: true, value: request.result });
+        tx.onerror = tx.onabort = () => resolve({ ok: false });
+      } catch { resolve({ ok: false }); }
+    });
+  }
+
+  return {
+    async load() {
+      const result = await access('readonly', avatars => avatars.get('profile'));
+      return result.ok ? result.value || null : memory;
+    },
+    async save(img) {
+      memory = img;
+      const result = await access('readwrite', avatars => img ? avatars.put(img, 'profile') : avatars.delete('profile'));
+      return result.ok;
+    }
+  };
+})();
+
+function saveProfile() {
+  const { nick, av, hasImg } = profile;
+  store.set('cz10_profile', { nick, av, hasImg });
+}
+
+async function setProfileAvatar(img) {
+  const revision = ++avatarRevision;
+  profile.img = img;
+  profile.hasImg = false;
+  saveProfile();
+  const saved = await avatarStorage.save(img);
+  if (revision !== avatarRevision || !img) return;
+  profile.hasImg = saved;
+  saveProfile();
+  if (!saved) toast('Nie udało się zapisać awatara w pamięci przeglądarki. Będzie widoczny do zamknięcia lub odświeżenia karty.', 'warn', 4200);
+}
+
+async function restoreProfileAvatar() {
+  const saved = store.get('cz10_profile', null) || {};
+  profile.nick = saved.nick || '';
+  profile.av = saved.av || '😎';
+  profile.hasImg = Boolean(saved.hasImg || saved.img);
+  const revision = avatarRevision;
+  const img = saved.img || (saved.hasImg === false ? null : await avatarStorage.load());
+  if (revision !== avatarRevision) return;
+  try {
+    if (isAvatarDataUrl(img)) {
+      await loadAvatarImage(img);
+      if (revision !== avatarRevision) return;
+      if (saved.img) await setProfileAvatar(img);
+      else { profile.img = img; profile.hasImg = true; }
+      return;
+    }
+  } catch {}
+  if (revision !== avatarRevision) return;
+  profile.hasImg = false;
+  if (saved.img || saved.hasImg) saveProfile();
 }
 function setPid(id) { pid = id; try { sessionStorage.setItem('cz10_pid', pid); } catch {} }
 
@@ -3097,7 +3175,6 @@ const net = {
   cancelConnect: false,
   activeConnAbort: null,
   pubSeq: 0,
-  quotaWarned: false,
   denied: null,
   lastLive: 0,
   lastSeen: {},
@@ -3109,6 +3186,7 @@ const net = {
   lastExitSent: 0,
   liveExitPendingUntil: 0,
   avatars: {},
+  avatarParts: new Map(),
   pend: {},
   prevWid: {},
   histSeen: 0,
@@ -3269,6 +3347,7 @@ function attachLocalChannel(code) {
 
 function dropNet() {
   const c = net.client;
+  net.avatarParts.clear();
   net.client = null;
   if (net.bc) { try { net.bc.close(); } catch {} net.bc = null; }
   net.transport = 'none';
@@ -3296,8 +3375,81 @@ function pub(sub, obj, retain = false) {
   return rawPub(sub, obj === '' ? '' : JSON.stringify(obj), retain);
 }
 
+function isAvatarDataUrl(img) {
+  return typeof img === 'string' && img.length <= AVATAR_MAX_CHARS && /^data:image\/(png|jpe?g|gif|webp);base64,/.test(img);
+}
+
 function publishAvatar() {
-  if (profile.img) pub(`av/${pid}`, { img: profile.img }, true);
+  const img = profile.img;
+  if (!img) return;
+  const topic = `av/${pid}`;
+  if (img.length < AVATAR_SINGLE_CHARS) {
+    pub(topic, { img }, true);
+    return;
+  }
+  // Keep each retained message below the broker's MQTT packet limit.
+  const rev = rid('av');
+  const parts = Math.ceil(img.length / AVATAR_PART_CHARS);
+  for (let i = 0; i < parts; i++) {
+    const data = img.slice(i * AVATAR_PART_CHARS, (i + 1) * AVATAR_PART_CHARS);
+    pub(`${topic}~${i}`, { rev, data }, true);
+  }
+  pub(topic, { rev, parts }, true);
+}
+
+function receiveAvatar(key, txt) {
+  const separator = key.lastIndexOf('~');
+  const id = separator === -1 ? key : key.slice(0, separator);
+  if (id === pid || !id) return;
+  if (!txt) {
+    if (separator === -1) {
+      net.avatarParts.delete(id);
+      if (Object.hasOwn(net.avatars, id)) {
+        delete net.avatars[id];
+        scheduleRender();
+      }
+    }
+    return;
+  }
+  if (txt.length > AVATAR_MAX_CHARS + 128) return;
+
+  let packet;
+  try { packet = JSON.parse(txt); } catch { return; }
+  if (!packet) return;
+  if (separator === -1 && isAvatarDataUrl(packet.img)) {
+    net.avatarParts.delete(id);
+    if (net.avatars[id] !== packet.img) { net.avatars[id] = packet.img; scheduleRender(); }
+    return;
+  }
+  const { rev, parts, data } = packet;
+  if (typeof rev !== 'string' || !/^[a-z0-9]{1,48}$/i.test(rev)) return;
+  const index = separator === -1 ? -1 : Number(key.slice(separator + 1));
+  if (separator === -1) {
+    if (!Number.isInteger(parts) || parts < 1 || parts > AVATAR_MAX_PARTS) return;
+  } else if (!Number.isInteger(index) || index < 0 || index >= AVATAR_MAX_PARTS ||
+      typeof data !== 'string' || !data.length || data.length > AVATAR_PART_CHARS) return;
+
+  let pending = net.avatarParts.get(id);
+  if (!pending) {
+    pending = { manifest: null, chunks: [] };
+    net.avatarParts.set(id, pending);
+  }
+  if (index === -1) pending.manifest = { rev, parts };
+  else pending.chunks[index] = { rev, data };
+  if (!pending.manifest) return;
+
+  const chunks = [];
+  for (let i = 0; i < pending.manifest.parts; i++) {
+    const chunk = pending.chunks[i];
+    if (chunk?.rev !== pending.manifest.rev) return;
+    chunks.push(chunk.data);
+  }
+  net.avatarParts.delete(id);
+  const img = chunks.join('');
+  if (isAvatarDataUrl(img) && net.avatars[id] !== img) {
+    net.avatars[id] = img;
+    scheduleRender();
+  }
 }
 
 /* ---------- ODBIÓR, WERYFIKACJA I DETERMINISTYCZNE PRZEJMOWANIE HOSTA ---------- */
@@ -3392,7 +3544,13 @@ async function handleIncoming(sub, txt, retained) {
     let m;
     try { m = JSON.parse(txt); } catch { return; }
     if (!m || typeof m.t !== 'string' || typeof m.from !== 'string') return;
-    if (m.t === 'local_peek' && net.amHost && S && !net.leaving) { hostPublish(); return; }
+    if (m.t === 'local_peek') {
+      if (net.transport === 'local' && net.joined && !net.leaving) {
+        if (net.amHost && S) hostPublish();
+        publishAvatar();
+      }
+      return;
+    }
     if (m.t === 'ping' && net.amHost && S && !net.leaving) {
       if (!m.gen || m.gen === S.gen) hostPublishNow();
       return;
@@ -3415,17 +3573,7 @@ async function handleIncoming(sub, txt, retained) {
     if (!m || typeof m.t !== 'string' || typeof m.from !== 'string') return;
     dcHandleRtc(m);
   } else if (sub.startsWith('av/')) {
-    const id = sub.slice(3);
-    if (!txt) { delete net.avatars[id]; }
-    else {
-      try {
-        const o = JSON.parse(txt);
-        if (typeof o.img === 'string' && /^data:image\/(png|jpe?g|gif|webp);base64,/.test(o.img) && o.img.length < AVATAR_MAX_CHARS) {
-          net.avatars[id] = o.img;
-        }
-      } catch {}
-    }
-    scheduleRender();
+    receiveAvatar(sub.slice(3), txt);
   }
 }
 
@@ -3838,7 +3986,7 @@ async function enterRoom(mode, rawCode) {
   net.leaving = false;
   net.cancelConnect = false;
   setEnterBusy(true, 'Przygotowuję sesję…');
-  await CryptoGuard.init();
+  await Promise.all([CryptoGuard.init(), avatarReady]);
 
   try {
     if (net.cancelConnect) throw '__CANCELLED__';
@@ -4165,7 +4313,12 @@ async function leaveRoom() {
     act('leave');
   }
 
-  if (profile.img) pub(`av/${pid}`, '', true);
+  if (profile.img) {
+    pub(`av/${pid}`, '', true);
+    if (profile.img.length >= AVATAR_SINGLE_CHARS) {
+      for (let i = 0; i < AVATAR_MAX_PARTS; i++) pub(`av/${pid}~${i}`, '', true);
+    }
+  }
   store.del('cz10_session');
   sfx('leave');
   await sleep(320);
@@ -4843,18 +4996,29 @@ function avatarValue(p) {
   return { img: img || null, emoji: p.av || '😎' };
 }
 
-function avHTML(p, cls = '') {
-  const { img, emoji } = avatarValue(p);
-  return `<span class="av ${cls}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : esc(emoji)}</span>`;
+function avatarImageHTML(img, emoji) {
+  return `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" data-avatar-emoji="${esc(emoji)}" onerror="this.replaceWith(this.dataset.avatarEmoji)">`;
 }
 
+function avHTML(p, cls = '') {
+  const { img, emoji } = avatarValue(p);
+  return `<span class="av ${cls}">${img ? avatarImageHTML(img, emoji) : esc(emoji)}</span>`;
+}
+
+const renderedAvatars = new WeakMap();
 function updateAvatarEl(el, p) {
   if (!el) return;
   const { img, emoji } = avatarValue(p);
-  const key = img ? `img:${img}` : `av:${emoji}`;
-  if (el.dataset.avKey === key) return;
-  el.dataset.avKey = key;
-  el.innerHTML = img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : esc(emoji);
+  const prev = renderedAvatars.get(el);
+  if (prev?.img === img && prev.emoji === emoji) return;
+  renderedAvatars.set(el, { img, emoji });
+  if (img && prev?.img !== img) {
+    el.innerHTML = avatarImageHTML(img, emoji);
+  } else if (img && el.firstElementChild) {
+    el.firstElementChild.dataset.avatarEmoji = emoji;
+  } else {
+    el.textContent = emoji;
+  }
 }
 
 function hostBadgeHTML(p) {
@@ -4872,6 +5036,23 @@ function updateHTML(el, html) {
   renderedHTML.set(el, html);
 }
 
+function updateCardHTML(el, html, avatar) {
+  if (!avatar) { updateHTML(el, html); return; }
+  if (renderedHTML.get(el) === html) return;
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  let next = template.content.querySelector('[data-card-avatar]');
+  // Keep the avatar and its ancestors mounted while replacing the surrounding markup.
+  for (let current = avatar; current !== el; current = current.parentNode, next = next.parentNode) {
+    const parent = current.parentNode;
+    while (current.previousSibling) current.previousSibling.remove();
+    while (current.nextSibling) current.nextSibling.remove();
+    while (next.previousSibling) parent.insertBefore(next.parentNode.firstChild, current);
+    while (next.nextSibling) parent.append(next.nextSibling);
+  }
+  renderedHTML.set(el, html);
+}
+
 function renderPlayerCards(container, cards) {
   const keys = new Set(cards.map(card => card.key));
   const existing = new Map();
@@ -4881,7 +5062,7 @@ function renderPlayerCards(container, cards) {
     else el.remove();
   }
 
-  cards.forEach(({ key, className, html, delay = '', ghost = false }, index) => {
+  cards.forEach(({ key, className, html, avatar, rankIndex, delay = '', ghost = false }, index) => {
     let el = existing.get(key);
     if (!el) {
       el = document.createElement('div');
@@ -4890,9 +5071,17 @@ function renderPlayerCards(container, cards) {
     }
     if (el.className !== className) el.className = className;
     if (el.style.animationDelay !== delay) el.style.animationDelay = delay;
-    updateHTML(el, html);
+    if (rankIndex !== undefined && el.style.getPropertyValue('--i') !== rankIndex) {
+      el.style.setProperty('--i', rankIndex);
+    }
+    const slot = avatar && el.querySelector('[data-card-avatar]');
+    updateCardHTML(el, html, slot);
+    if (avatar) updateAvatarEl(slot || el.querySelector('[data-card-avatar]'), avatar);
     const current = container.children[index];
-    if (current !== el) container.insertBefore(el, current || null);
+    if (current !== el) {
+      if (el.parentNode === container && container.moveBefore) container.moveBefore(el, current || null);
+      else container.insertBefore(el, current || null);
+    }
   });
 }
 
@@ -5059,11 +5248,12 @@ function renderLobby() {
     const hostPulseCls = (isHost && now < net.hostPulseUntil) ? 'host-pulse' : '';
     return {
       key: `player:${p.id}`,
+      avatar: p,
       className: `pcard ${p.id === pid ? 'me' : ''} ${isHost ? 'is-host' : ''} ${p.on ? '' : 'off'} ${enterCls} ${hostPulseCls}`,
       html: `
       <span class="on-dot" title="${p.on ? 'online' : 'offline'}"></span>
       <div class="row">
-        ${avHTML(p)}
+        <span class="av" data-card-avatar></span>
         <div class="grow">
           <div class="pname"><span class="pname-txt">${esc(p.nick)}${p.id === pid ? ' <span class="dim">(Ty)</span>' : ''}</span>${hostBadgeHTML(p)}</div>
           ${status}
@@ -5160,7 +5350,7 @@ function renderRank() {
   const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
   const maxScore = Math.max(1, ...list.map(p => Math.max(0, p.score)));
   const now = Date.now();
-  $('#lb').innerHTML = list.length ? list.map((p, i) => {
+  const cards = list.map((p, i) => {
     const base = net.sessionBaseScores[p.id] !== undefined ? net.sessionBaseScores[p.id] : p.score;
     const sesDelta = p.score - base;
     const anim = net.rankAnim[p.id] && now < net.rankAnim[p.id].until ? net.rankAnim[p.id] : null;
@@ -5174,18 +5364,24 @@ function renderRank() {
     const sesPill = sesDelta !== 0
       ? `<span class="ses-pill ${sesDelta > 0 ? 'up' : 'down'}">${sesDelta > 0 ? '↗ +' : '↘ '}${sesDelta} w sesji</span>`
       : '';
-    return `
-    <div class="${cls}" style="--i:${Math.min(i, 12)}">
+    return {
+      key: `player:${p.id}`,
+      avatar: p,
+      className: cls,
+      rankIndex: String(Math.min(i, 12)),
+      html: `
       <span class="lb-bar" style="width:${pct}%"></span>
       <span class="pos">${medal(i)}</span>
-      ${avHTML(p, 'sm')}
+      <span class="av sm" data-card-avatar></span>
       <div class="grow">
         <div class="pname"><span class="pname-txt">${esc(p.nick)}${p.id === pid ? ' <span class="dim">(Ty)</span>' : ''}</span>${hostBadgeHTML(p)}</div>
         <small class="dim">🔥 ${p.ok} siadło • 👎 ${p.pass} pas ${sesPill}</small>
       </div>
-      ${scoreHTML(p)}
-    </div>`;
-  }).join('') : '<div class="empty">Brak graczy</div>';
+      ${scoreHTML(p)}`
+    };
+  });
+  if (!cards.length) cards.push({ key: 'empty', className: 'empty', html: 'Brak graczy' });
+  renderPlayerCards($('#lb'), cards);
 
   $('#hist-cnt').textContent = S.hist.length;
   $('#hist').innerHTML = S.hist.length ? S.hist.map(h => `
@@ -6206,11 +6402,12 @@ function renderLive() {
     const roundD = p.score - (base[p.id] ?? 0);
     return {
       key: `player:${p.id}`,
+      avatar: p,
       className: `lcard ${p.on ? '' : 'off'} ${onTurn ? 'on-turn' : ''} ${fresh ? 'fresh' : ''} ${net.liveLeader === p.id ? 'leader' : ''} ${flash} ${enterCls}`,
       delay,
       html: `
       <div class="lc-head">
-        ${avHTML(p)}
+        <span class="av" data-card-avatar></span>
         <div class="grow" style="min-width:0">
           <div class="nick"><span class="pname-txt">${esc(p.nick)}</span>${hostBadgeHTML(p)}</div>
           <small>${net.liveLeader === p.id ? '🏆 Lider • ' : ''}${onTurn ? '🎤 Tura • ' : ''}${p.on ? 'online' : 'offline'}</small>
@@ -6491,48 +6688,65 @@ function encodeCanvasAvatar(canvas) {
   return canvas.toDataURL('image/jpeg', 0.75);
 }
 
+function loadAvatarImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject('Nie udało się odczytać obrazka.');
+    img.src = src;
+  });
+}
+
 async function processAvatar(file) {
   if (!file || !file.type.startsWith('image/')) throw 'To nie jest obrazek.';
   if (file.size > 20 * 1024 * 1024) throw 'Plik jest za duży (max 20 MB).';
   if (file.type === 'image/gif' && file.size <= GIF_MAX_BYTES) {
-    return await new Promise((res, rej) => {
+    const data = await new Promise((res, rej) => {
       const r = new FileReader();
       r.onload = () => res(r.result);
       r.onerror = () => rej('Nie udało się wczytać pliku.');
       r.readAsDataURL(file);
     });
+    await loadAvatarImage(data);
+    return data;
   }
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise((res, rej) => {
-      const i = new Image();
-      i.onload = () => res(i);
-      i.onerror = () => rej('Nie udało się wczytać obrazka.');
-      i.src = url;
-    });
+    const img = await loadAvatarImage(url);
     const s = 128, c = document.createElement('canvas');
     c.width = c.height = s;
-    const m = Math.min(img.width, img.height);
+    const m = Math.min(img.naturalWidth, img.naturalHeight);
     const ctx = c.getContext('2d');
+    if (!ctx || !m) throw 'Nie udało się przygotować awatara.';
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, s, s);
+    ctx.drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, s, s);
     if (file.type === 'image/gif') {
-      toast('GIF przekracza 350 KB — zapisano pierwszą klatkę jako lekkie zdjęcie WebP (128×128).', 'warn', 4200);
+      toast('GIF przekracza limit 1,5 MB. Użyję pierwszej klatki jako statycznego awatara (128×128).', 'warn', 4200);
     }
-    return encodeCanvasAvatar(c);
+    const data = encodeCanvasAvatar(c);
+    await loadAvatarImage(data);
+    return data;
   } finally { URL.revokeObjectURL(url); }
 }
 
-$('#av-file').addEventListener('change', async e => {
+$('#av-file').addEventListener('change', e => {
   const f = e.target.files[0];
   e.target.value = '';
-  try {
-    profile.img = await processAvatar(f);
-    saveProfile();
-    renderStart();
-    toast('Awatar ustawiony 📸', 'ok');
-  } catch (err) { toast(String(err), 'err'); }
+  if (!f) return;
+  const selection = ++avatarSelection;
+  avatarReady = (async () => {
+    try {
+      const img = await processAvatar(f);
+      if (selection !== avatarSelection) return;
+      const saved = setProfileAvatar(img);
+      renderStart();
+      toast('Awatar ustawiony 📸', 'ok');
+      await saved;
+    } catch (err) {
+      if (selection === avatarSelection) toast(String(err), 'err');
+    }
+  })();
 });
 
 function readNick() {
@@ -6907,11 +7121,16 @@ function copyTextFallback(t) {
 const A = {
   pickFile() { $('#av-file').click(); },
   pickAv(b) {
-    profile.av = b.dataset.av; profile.img = null; saveProfile(); renderStart();
+    profile.av = b.dataset.av;
+    A.clearImg();
     const av = $('#start-av');
     av.classList.remove('bump'); void av.offsetWidth; av.classList.add('bump');
   },
-  clearImg() { profile.img = null; saveProfile(); renderStart(); },
+  clearImg() {
+    avatarSelection++;
+    setProfileAvatar(null);
+    renderStart();
+  },
   startNext() { submitStartProfile(); },
   startBack() { setStartStep(1, true); },
   dismissInvite() {
@@ -7476,6 +7695,7 @@ window.addEventListener('pagehide', () => {
   document.title = `${APP_NAME} — Imprezowa Gra Ekipy`;
   applyAppView(ui.appView, false);
   CryptoGuard.init();
+  avatarReady = restoreProfileAvatar().then(() => { if (!net.joined) renderStart(); });
   try {
     const invite = readInviteRoom(new URL(location.href).searchParams);
     if (invite?.ok) {
