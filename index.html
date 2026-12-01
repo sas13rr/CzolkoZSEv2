@@ -65,16 +65,15 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { min-height: 100%; }
-html { overflow-x: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   background: var(--bg);
   color: var(--ink);
   font-family: 'Outfit', system-ui, -apple-system, sans-serif;
   -webkit-tap-highlight-color: transparent;
-  overflow-x: hidden;
+  overflow-x: clip;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
-  overscroll-behavior-y: none;
 }
 ::selection { background: #ff4fa366; color: #fff; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -535,7 +534,7 @@ body.app-phone .start-topbar { flex-wrap: nowrap; gap: 6px; margin-bottom: 6px; 
 body.app-phone .start-topbar .status-pill { padding: 6px 9px; }
 body.app-phone .start-topbar .status-pill span:not(.dot) { display: none; }
 body.app-phone .view-sw button { padding: 5px 9px; font-size: 11.5px; }
-body.app-phone header.top { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(180deg, #0c0824fa, #0a061ef5); }
+body.app-phone header.top { background: linear-gradient(180deg, #0c0824fa, #0a061ef5); }
 body.app-phone .card { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(180deg, #1b1442, #140f33); }
 body.app-phone .start-inner { grid-template-columns: 1fr !important; gap: 11px; padding-top: 4px; }
 body.app-phone .start-col { gap: 11px; }
@@ -951,7 +950,7 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 .empty { text-align: center; color: var(--dim); padding: 24px 12px; font-weight: 600; font-size: 14px; }
 
 /* ---------- OVERLAYS ---------- */
-.overlay { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; overscroll-behavior: none; }
+.overlay { position: fixed; inset: 0; height: 100vh; height: 100dvh; z-index: 60; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; overscroll-behavior: none; }
 .overlay:not(.hidden) { animation: ovIn .32s var(--ease-out); }
 @keyframes ovIn { from { opacity: 0; transform: scale(1.02); } }
 .overlay::before {
@@ -1043,6 +1042,7 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 @keyframes feedIn { from { opacity: 0; transform: translateX(-14px) scale(.97); } }
 
 .live-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
+.live-grid > .empty { grid-column: 1 / -1; }
 .lcard {
   position: relative;
   background: linear-gradient(158deg, #251b5c, #130c35);
@@ -1239,7 +1239,6 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 }
 .dc-stage {
   flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -1631,6 +1630,25 @@ body.app-phone .dc-mobile-bar { display: flex; }
 .sum-btn { opacity: 0; animation: reveal .5s var(--ease-out) 3.1s forwards; }
 .confetti { position: fixed; top: -20px; width: 10px; height: 14px; z-index: 95; pointer-events: none; animation: fall linear forwards; }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+.live-body, .dc-stage, .fh-center, .sum-wrap, #modal-box {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  min-height: 0;
+}
+
+@media (max-width: 760px) {
+  header.top, .ov-top, .toast, #device-picker, .status-pill {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .bg-fx .orb { animation: none; will-change: auto; }
+}
+body.app-phone :is(header.top, .ov-top, .toast, #device-picker, .status-pill) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 
 /* ---------- DOSTĘPNOŚĆ / OSZCZĘDZANIE ANIMACJI ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -4813,6 +4831,37 @@ function players() {
   return Object.values(S.players).sort((a, b) => a.joined - b.joined || (a.id < b.id ? -1 : 1));
 }
 
+const renderedHTML = new WeakMap();
+function updateHTML(el, html) {
+  if (renderedHTML.get(el) === html) return;
+  el.innerHTML = html;
+  renderedHTML.set(el, html);
+}
+
+function renderPlayerCards(container, cards) {
+  const keys = new Set(cards.map(card => card.key));
+  const existing = new Map();
+  for (const el of Array.from(container.children)) {
+    const key = el.dataset.cardKey;
+    if (keys.has(key)) existing.set(key, el);
+    else el.remove();
+  }
+
+  cards.forEach(({ key, className, html, delay = '', ghost = false }, index) => {
+    let el = existing.get(key);
+    if (!el) {
+      el = document.createElement('div');
+      el.dataset.cardKey = key;
+      if (ghost) el.setAttribute('aria-hidden', 'true');
+    }
+    if (el.className !== className) el.className = className;
+    if (el.style.animationDelay !== delay) el.style.animationDelay = delay;
+    updateHTML(el, html);
+    const current = container.children[index];
+    if (current !== el) container.insertBefore(el, current || null);
+  });
+}
+
 function render() {
   if (!net.joined || !S) return;
   if (!net.amHost && ui.tab === 'admin') ui.tab = 'lobby';
@@ -4951,7 +5000,7 @@ function renderLobby() {
   } else {
     cta = `<button class="btn btn-dark btn-block" disabled>⏳ Czekamy na Hosta (${esc(host ? host.nick : '?')})</button>`;
   }
-  $('#live-cta').innerHTML = cta;
+  updateHTML($('#live-cta'), cta);
 
   let dcCta = '';
   if (S.live.on) {
@@ -4962,9 +5011,9 @@ function renderLobby() {
     dcCta = `<button class="btn btn-dark btn-block" disabled>⏳ Czekamy na Hosta (${esc(host ? host.nick : '?')})</button>`;
   }
   const dcCtaEl = $('#discord-cta');
-  if (dcCtaEl) dcCtaEl.innerHTML = dcCta;
+  if (dcCtaEl) updateHTML(dcCtaEl, dcCta);
 
-  $('#roster').innerHTML = list.map(p => {
+  const cards = list.map(p => {
     const isMeExitingLive = p.id === pid && now < net.liveExitPendingUntil;
     const displayMode = isMeExitingLive ? 'lobby' : p.mode;
     const status = !p.on ? '<span class="chip gray">offline</span>'
@@ -4974,7 +5023,10 @@ function renderLobby() {
     const isHost = p.id === S.hostId;
     const enterCls = (net.newlyJoined[p.id] && now < net.newlyJoined[p.id]) ? 'p-enter' : '';
     const hostPulseCls = (isHost && now < net.hostPulseUntil) ? 'host-pulse' : '';
-    return `<div class="pcard ${p.id === pid ? 'me' : ''} ${isHost ? 'is-host' : ''} ${p.on ? '' : 'off'} ${enterCls} ${hostPulseCls}">
+    return {
+      key: `player:${p.id}`,
+      className: `pcard ${p.id === pid ? 'me' : ''} ${isHost ? 'is-host' : ''} ${p.on ? '' : 'off'} ${enterCls} ${hostPulseCls}`,
+      html: `
       <span class="on-dot" title="${p.on ? 'online' : 'offline'}"></span>
       <div class="row">
         ${avHTML(p)}
@@ -4983,11 +5035,16 @@ function renderLobby() {
           ${status}
         </div>
         ${scoreHTML(p)}
-      </div>
-    </div>`;
-  }).join('') + Object.entries(net.departed)
+      </div>`
+    };
+  });
+  const ghosts = Object.entries(net.departed)
     .filter(([id, g]) => now < g.until && !S.players[id])
-    .map(([id, g]) => `<div class="pcard off p-leave" aria-hidden="true">
+    .map(([id, g]) => ({
+      key: `ghost:${id}`,
+      className: 'pcard off p-leave',
+      ghost: true,
+      html: `
       <div class="row">
         ${avHTML({ id, av: g.av, img: false })}
         <div class="grow">
@@ -4995,8 +5052,9 @@ function renderLobby() {
           <span class="chip gray">wychodzi…</span>
         </div>
         <span class="pscore">${g.score}</span>
-      </div>
-    </div>`).join('');
+      </div>`
+    }));
+  renderPlayerCards($('#roster'), cards.concat(ghosts));
 
   const used = new Set(S.used);
   $('#st-total').textContent = S.words.length;
@@ -6040,7 +6098,7 @@ function renderLive() {
       return `<span class="q-pill ${actCls} ${offCls}"><span class="qn">${idx + 1}</span><span>${esc(pl ? pl.av : '😎')}</span><span>${esc(pl ? pl.nick : '?')}${id === pid ? ' (Ty)' : ''}</span></span>`;
     }).join('<i class="fa-solid fa-chevron-right q-arrow" aria-hidden="true"></i>');
 
-    turnBar.innerHTML = `
+    updateHTML(turnBar, `
       <div class="turn-top">
         ${statusHtml}
         <div class="turn-cta">
@@ -6048,10 +6106,10 @@ function renderLive() {
           ${hostTurnBtns}
         </div>
       </div>
-      <div class="turn-queue">${pills}</div>`;
+      <div class="turn-queue">${pills}</div>`);
   } else {
     turnBar.classList.add('hidden');
-    turnBar.innerHTML = '';
+    updateHTML(turnBar, '');
   }
 
   const others = inGame.filter(p => p.id !== pid);
@@ -6093,12 +6151,16 @@ function renderLive() {
   for (const p of others) snap[p.id] = { nick: p.nick, av: p.av, score: p.score };
   net.liveSnap = snap;
   for (const [id, g] of Object.entries(net.liveGhosts)) if (now >= g.until || curIds.has(id)) delete net.liveGhosts[id];
-  const ghostsHtml = Object.entries(net.liveGhosts).map(([id, g]) => `<div class="lcard lc-leave" aria-hidden="true">
+  const ghosts = Object.entries(net.liveGhosts).map(([id, g]) => ({
+    key: `ghost:${id}`,
+    className: 'lcard lc-leave',
+    ghost: true,
+    html: `
       <div class="lc-head">${avHTML({ id, av: g.av, img: false })}<div class="grow" style="min-width:0"><div class="nick"><span class="pname-txt">${esc(g.nick)}</span></div><small>${g.score} pkt</small></div></div>
-      <div class="lc-word wait">👋 opuszcza grę</div>
-    </div>`).join('');
+      <div class="lc-word wait">👋 opuszcza grę</div>`
+  }));
 
-  $('#live-grid').innerHTML = (others.length ? others.map((p, i) => {
+  const cards = others.map((p, i) => {
     const w = wordById(p.wid);
     const fresh = net.prevWid[p.id] !== undefined && net.prevWid[p.id] !== p.wid && p.wid;
     const pend = net.pend[p.id] && net.pend[p.id].wid === p.wid;
@@ -6106,9 +6168,13 @@ function renderLive() {
     const onTurn = p.id === activeTurnId;
     const flash = net.cardFlash[p.id] && now < net.cardFlash[p.id].until ? (net.cardFlash[p.id].r === 'ok' ? 'flash-ok-card' : 'flash-no-card') : '';
     const enterCls = entering.has(p.id) ? 'lc-enter' : '';
-    const enterDelay = entering.has(p.id) && firstPaint ? ` style="animation-delay:${Math.min(i, 8) * 55}ms"` : '';
+    const delay = entering.has(p.id) && firstPaint ? `${Math.min(i, 8) * 55 / 1000}s` : '';
     const roundD = p.score - (base[p.id] ?? 0);
-    return `<div class="lcard ${p.on ? '' : 'off'} ${onTurn ? 'on-turn' : ''} ${fresh ? 'fresh' : ''} ${net.liveLeader === p.id ? 'leader' : ''} ${flash} ${enterCls}"${enterDelay}>
+    return {
+      key: `player:${p.id}`,
+      className: `lcard ${p.on ? '' : 'off'} ${onTurn ? 'on-turn' : ''} ${fresh ? 'fresh' : ''} ${net.liveLeader === p.id ? 'leader' : ''} ${flash} ${enterCls}`,
+      delay,
+      html: `
       <div class="lc-head">
         ${avHTML(p)}
         <div class="grow" style="min-width:0">
@@ -6126,12 +6192,18 @@ function renderLive() {
       ${w && canJudgeOthers ? `<div class="lc-btns">
         <button class="mini no" data-act="judge" data-id="${esc(p.id)}" data-w="${esc(w.id)}" data-r="pass" ${pend ? 'disabled' : ''}>👎 pas</button>
         <button class="mini ok" data-act="judge" data-id="${esc(p.id)}" data-w="${esc(w.id)}" data-r="ok" ${pend ? 'disabled' : ''}>✓ zgadł(a)</button>
-      </div>` : ''}
-    </div>`;
-  }).join('') : `<div class="card empty" style="grid-column:1/-1">
-    Nikogo poza Tobą nie ma jeszcze w Ekipa Live 👥<br>
-    Podaj znajomym kod <b style="color:var(--amber)">${esc(net.code)}</b> — ich awatary, nicki i hasła pojawią się tutaj od razu.
-  </div>`) + ghostsHtml;
+      </div>` : ''}`
+    };
+  });
+  if (!cards.length) {
+    cards.push({
+      key: 'empty',
+      className: 'card empty',
+      html: `Nikogo poza Tobą nie ma jeszcze w Ekipa Live 👥<br>
+        Podaj znajomym kod <b style="color:var(--amber)">${esc(net.code)}</b> — ich awatary, nicki i hasła pojawią się tutaj od razu.`
+    });
+  }
+  renderPlayerCards($('#live-grid'), cards.concat(ghosts));
 
   for (const p of Object.values(S.players)) net.prevWid[p.id] = p.wid;
 
@@ -6166,13 +6238,13 @@ function renderLive() {
 
   $('#me-ok').disabled = $('#me-pass').disabled = !me.wid || pendMe;
 
-  $('#note-hist').innerHTML = net.mySessionHist.length
+  updateHTML($('#note-hist'), net.mySessionHist.length
     ? net.mySessionHist.map(h => `
       <div class="note-hist-item">
         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700">${esc(h.w)}</span>
         <span style="flex-shrink:0;font-weight:800;color:${h.r === 'ok' ? 'var(--lime)' : 'var(--red)'}">${h.r === 'ok' ? '🔥 +1' : '👎 pas'}</span>
       </div>`).join('')
-    : '<div class="dim" style="font-size:12px">Brak rozstrzygniętych haseł w tej sesji.</div>';
+    : '<div class="dim" style="font-size:12px">Brak rozstrzygniętych haseł w tej sesji.</div>');
 }
 
 function renderSummary() {
