@@ -1558,7 +1558,25 @@ body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; 
   border-top: 1.5px solid var(--line-hi);
   gap: 10px;
 }
-.dc-mobile-bar .btn { flex: 1; min-height: 50px; font-size: 16px; }
+.dc-mobile-bar .btn { flex: 1; min-width: 0; min-height: 50px; font-size: 16px; }
+
+#guess-dialog {
+  position: fixed; inset: 0; margin: auto;
+  width: min(460px, calc(100% - 24px)); max-height: calc(100% - 24px);
+  max-height: calc(100dvh - 24px); overflow-y: auto;
+  padding: clamp(14px, 4vw, 24px); border: 1px solid var(--line-hi);
+  border-radius: 20px; background: #19113b; color: var(--ink);
+}
+#guess-dialog::backdrop { background: #050313d9; }
+.guess-heading { display: flex; align-items: center; gap: 10px; }
+.guess-heading h2 { font-size: clamp(17px, 4.5vw, 23px); }
+.guess-word { font-size: clamp(23px, 6vw, 36px); }
+.guess-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.guess-actions .btn { min-height: 52px; padding-inline: 8px; }
+.guess-actions .btn[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -3px; }
+@media (max-width: 520px) {
+  #scr-live .me-btns .btn, .dc-mobile-bar .btn { padding-inline: 6px; font-size: 14px; }
+}
 
 @media (max-width: 1020px) {
   .dc-top-controls .lbl-txt { display: none; }
@@ -1886,6 +1904,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
           <div id="live-banner-desc" style="font-weight:700;font-size:14px">Gracze mają już wylosowane hasła — dołącz i wybierz swój widok (Tel / PC).</div>
         </div>
         <button id="live-banner-btn" class="btn btn-go btn-sm" data-act="joinLive"><i class="fa-solid fa-play"></i> Dołącz</button>
+        <button id="lobby-guess-cancel" class="btn btn-ghost btn-sm hidden" data-act="guessCancel">Anuluj zgadywanie</button>
       </div>
 
       <div class="lobby-cat-tabs" role="tablist" aria-label="Kategoria trybów gry">
@@ -2217,6 +2236,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
           <div class="me-btns">
             <button id="me-pass" class="btn btn-no" data-act="mine" data-r="pass">👎 PASS</button>
             <button id="me-ok" class="btn btn-go" data-act="mine" data-r="ok">🔥 SIADŁO!</button>
+            <button type="button" class="btn btn-pri" data-act="guessStart" disabled>🎯 Zgaduję!</button>
           </div>
         </div>
       </div>
@@ -2281,6 +2301,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       </button>
       <button id="dc-pass-top" class="btn btn-no btn-sm dc-game-desktop" data-act="mine" data-r="pass" title="Spasuj swoje hasło">👎 PASS</button>
       <button id="dc-ok-top" class="btn btn-go btn-sm dc-game-desktop" data-act="mine" data-r="ok" title="Zaliczone — zgadłem hasło!">🔥 SIADŁO!</button>
+      <button type="button" class="btn btn-pri btn-sm dc-game-desktop" data-act="guessStart" disabled>🎯 Zgaduję!</button>
       <button class="btn btn-ghost btn-sm" data-act="quickAdd" title="Dorzuć hasło" aria-label="Dorzuć hasło"><i class="fa-solid fa-plus"></i></button>
       <button id="dc-deal" class="btn btn-ghost btn-sm hidden" data-act="dealMissing" title="Rozdaj brakujące hasła" aria-label="Rozdaj brakujące hasła"><i class="fa-solid fa-shuffle"></i></button>
       <button id="dc-end" class="btn btn-amber btn-sm hidden" data-act="endLive" title="Zakończ rundę i pokaż Podium" aria-label="Zakończ rundę"><i class="fa-solid fa-flag-checkered"></i></button>
@@ -2300,8 +2321,25 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
   <div class="dc-mobile-bar" id="dc-mobile-bar">
     <button id="dc-pass-mob" class="btn btn-no" data-act="mine" data-r="pass">👎 PASS</button>
     <button id="dc-ok-mob" class="btn btn-go" data-act="mine" data-r="ok">🔥 SIADŁO!</button>
+    <button type="button" class="btn btn-pri" data-act="guessStart" disabled>🎯 Zgaduję!</button>
   </div>
 </section>
+
+<dialog id="guess-dialog" aria-labelledby="guess-title">
+  <div class="stack">
+    <div class="guess-heading">
+      <span id="guess-avatar" class="av sm"></span>
+      <h2 id="guess-title"></h2>
+    </div>
+    <div id="guess-word" class="lc-word guess-word hidden"></div>
+    <p id="guess-votes" class="muted" aria-live="polite"></p>
+    <div id="guess-actions" class="guess-actions hidden">
+      <button type="button" class="btn btn-go" data-act="guessVote" data-vote="ok" aria-pressed="false">✅ Zgadł!</button>
+      <button type="button" class="btn btn-no" data-act="guessVote" data-vote="no" aria-pressed="false">❌ Nie zgadł</button>
+    </div>
+    <button type="button" id="guess-cancel" class="btn btn-ghost hidden" data-act="guessCancel">Anuluj</button>
+  </div>
+</dialog>
 
 <!-- ========================================================================= -->
 <!-- TRYB KLASYCZNY: NA CZOLE                                                  -->
@@ -3232,6 +3270,8 @@ const net = {
   pend: {},
   prevWid: {},
   histSeen: 0,
+  guessMissSeen: 0,
+  lastGuessStart: 0,
   summarySeen: 0,
   loop: null,
   tickN: 0,
@@ -3955,7 +3995,7 @@ function cancelRoomConnect() {
 }
 
 function emptyLiveState() {
-  return { on: false, variant: 'live', started: 0, base: {}, settings: { randomOrder: false, confirmTurn: false }, order: [], turnIdx: 0 };
+  return { on: false, variant: 'live', started: 0, base: {}, settings: { randomOrder: false, confirmTurn: false }, order: [], turnIdx: 0, guessing: null };
 }
 
 function newState(code) {
@@ -4217,6 +4257,7 @@ function finishJoin() {
   net.lastLive = Date.now();
   net.summarySeen = S.summary ? S.summary.ts : 0;
   net.histSeen = S.hist && S.hist[0] ? S.hist[0].ts : 0;
+  net.guessMissSeen = S.live?.lastGuessMiss?.startedAt || 0;
   net.prevWid = {};
   net.pend = {};
   net.lastRevealed = '';
@@ -4314,6 +4355,7 @@ function resetLocal() {
   if (dcGrid) dcGrid.innerHTML = '';
   fhStop(true);
   keepAwake(false);
+  closeLiveGuess();
   ['#scr-live', '#scr-discord', '#scr-sum', '#scr-fh', '#device-picker'].forEach(s => $(s).classList.add('hidden'));
   closeModal();
   $('#scr-room').classList.add('hidden');
@@ -4344,6 +4386,7 @@ async function leaveRoom() {
     delete net.playerTokens[pid];
     delete net.lastSeen[pid];
     checkLiveEmpty();
+    reconcileLiveGuess();
 
     const next = candidates().find(p => p.id !== pid);
     if (next) {
@@ -4466,6 +4509,7 @@ function hostTick() {
       }
     }
   }
+  if (reconcileLiveGuess()) ch = true;
   if (ch) markDirty();
   else if (now - net.lastPub > 5000) hostPublish();
 }
@@ -4613,6 +4657,48 @@ function checkRateLimit(from) {
   return b.n <= 18;
 }
 
+function countLiveGuessVotes(players, guessing) {
+  let eligible = 0, ok = 0, no = 0;
+  for (const player of Object.values(players)) {
+    if (!player.on || player.mode !== 'live' || player.id === guessing.pid) continue;
+    eligible++;
+    const vote = guessing.votes[player.id];
+    if (vote === 'ok') ok++;
+    else if (vote === 'no') no++;
+  }
+  return { eligible, ok, no, required: Math.floor(eligible / 2) + 1 };
+}
+
+function reconcileLiveGuess() {
+  const guessing = S?.live?.guessing;
+  if (!guessing) return false;
+  const guesser = S.players[guessing.pid];
+  const word = guesser?.wid === guessing.wid ? wordById(guessing.wid) : null;
+  if (!S.live.on || !guesser?.on || guesser.mode !== 'live' || !word) {
+    S.live.guessing = null;
+    return true;
+  }
+
+  const { ok, no, required } = countLiveGuessVotes(S.players, guessing);
+  const accepted = ok >= required;
+  if (!accepted && no < required) return false;
+
+  S.live.guessing = null;
+  if (accepted) {
+    record(guesser, word, 'ok', 'live');
+    guesser.wid = null;
+    drawFor(guesser);
+  } else {
+    S.live.lastGuessMiss = { nick: guessing.nick, startedAt: guessing.startedAt };
+  }
+  const { settings, order, turnIdx } = S.live;
+  if (settings?.randomOrder && order.length && (!accepted || order[turnIdx] === guesser.id)) {
+    S.live.turnIdx = (turnIdx + 1) % order.length;
+    advanceTurnToOnline();
+  }
+  return true;
+}
+
 function hostApply(m) {
   if (!S || net.leaving || (m.gen && m.gen !== S.gen)) return;
   if (m.from !== pid && !checkRateLimit(m.from)) return;
@@ -4718,12 +4804,34 @@ function hostApply(m) {
     case 'res': {
       const tp = S.players[m.target];
       if (!p || !tp || tp.mode !== 'live' || !tp.wid || tp.wid !== m.wid) return;
+      if (S.live.guessing?.pid === tp.id) return;
       if (m.target !== m.from && m.from !== S.hostId && !S.rules.peerJudge) return;
       const w = wordById(tp.wid);
       if (!w) return;
       record(tp, w, m.r === 'ok' ? 'ok' : 'pass', 'live', p.nick);
       tp.wid = null;
       drawFor(tp);
+      break;
+    }
+    case 'guessStart': {
+      if (!S.live.on || S.live.guessing || !p?.on || p.mode !== 'live' || !wordById(p.wid)) return;
+      if (m.wid && m.wid !== p.wid) return;
+      net.lastGuessStart = Math.max(Date.now(), (net.lastGuessStart || 0) + 1, (S.live.lastGuessMiss?.startedAt || 0) + 1);
+      S.live.guessing = { pid: p.id, wid: p.wid, nick: p.nick, av: p.av, votes: {}, startedAt: net.lastGuessStart };
+      break;
+    }
+    case 'guessVote': {
+      const guessing = S.live.guessing;
+      if (!guessing || m.startedAt !== guessing.startedAt || m.from === guessing.pid ||
+          !p?.on || p.mode !== 'live' || (m.vote !== 'ok' && m.vote !== 'no')) return;
+      if (guessing.votes[m.from] === m.vote) return;
+      guessing.votes[m.from] = m.vote;
+      break;
+    }
+    case 'guessCancel': {
+      const guessing = S.live.guessing;
+      if (!guessing || m.startedAt !== guessing.startedAt || (m.from !== guessing.pid && m.from !== S.hostId)) return;
+      S.live.guessing = null;
       break;
     }
     case 'fh': {
@@ -4759,7 +4867,7 @@ function hostApply(m) {
       checkLiveEmpty();
       break;
     case 'nextTurn': {
-      if (!p || !S.live.on || !S.live.settings || !S.live.settings.randomOrder) return;
+      if (!p || !S.live.on || S.live.guessing || !S.live.settings || !S.live.settings.randomOrder) return;
       ensureTurnOrderIntegrity();
       if (!S.live.order.length) return;
       const currentId = S.live.order[S.live.turnIdx];
@@ -4771,6 +4879,7 @@ function hostApply(m) {
     default:
       return;
   }
+  if (S.live.guessing) reconcileLiveGuess();
   markDirty();
 }
 
@@ -4809,7 +4918,8 @@ function hostStartLive(variant = 'live') {
     base,
     settings: cfg,
     order,
-    turnIdx: 0
+    turnIdx: 0,
+    guessing: null
   };
   net.liveNotifiedAt = S.live.started;
   net.liveExitPendingUntil = 0;
@@ -5209,6 +5319,7 @@ function renderLobby() {
 
   // Baner aktywnej gry zawsze widoczny na górze Lobby niezależnie od zakładki Online / Local
   $('#live-banner').classList.toggle('hidden', !(S.live.on && !meInLive));
+  $('#lobby-guess-cancel').classList.toggle('hidden', !(net.amHost && S.live.guessing));
   if (S.live.on && !meInLive) {
     $('#live-banner-ico').textContent = isDcActive ? '🎥' : '🎮';
     $('#live-banner-title').textContent = isDcActive ? 'Tryb Discord aktywny!' : 'Ekipa Live aktywna!';
@@ -6234,11 +6345,59 @@ function orderUpcomingLivePlayers(players, orderIds, turnIndex) {
   return players.slice().sort((a, b) => priority(a) - priority(b));
 }
 
+function closeLiveGuess() {
+  const dialog = $('#guess-dialog');
+  if (dialog.open) dialog.close();
+  $('#guess-word').textContent = '';
+}
+
+function renderLiveGuess(visible, me) {
+  const guessing = S.live.guessing;
+  for (const button of document.querySelectorAll('button[data-act="guessStart"]')) {
+    button.disabled = !visible || !me?.wid || Boolean(guessing);
+  }
+  if (!visible || !guessing) {
+    closeLiveGuess();
+    return;
+  }
+  const isGuesser = guessing.pid === pid;
+  const word = isGuesser ? null : wordById(guessing.wid);
+  const { eligible, ok, no, required } = countLiveGuessVotes(S.players, guessing);
+  const vote = guessing.votes[pid];
+  const title = isGuesser ? '🎯 Zgadujesz swoje hasło!' : `🎯 ${guessing.nick} zgaduje swoje hasło!`;
+  const votes = eligible
+    ? `Głosy: ✅ ${ok} · ❌ ${no} · oddano ${ok + no} z ${eligible}. Do wyniku potrzeba ${required} zgodnych głosów.`
+    : 'Brak innych graczy online do głosowania.';
+  const status = isGuesser ? `Ekipa zatwierdza, czy zgadłeś… ${votes}` : votes;
+  $('#guess-title').textContent = title;
+  updateAvatarEl($('#guess-avatar'), S.players[guessing.pid] || { id: guessing.pid, av: guessing.av });
+  $('#guess-word').textContent = word?.t || '';
+  $('#guess-word').classList.toggle('hidden', !word);
+  if ($('#guess-votes').textContent !== status) $('#guess-votes').textContent = status;
+  $('#guess-actions').classList.toggle('hidden', isGuesser);
+  for (const button of $('#guess-actions').querySelectorAll('button')) {
+    button.disabled = isGuesser || !me?.on;
+    button.setAttribute('aria-pressed', String(vote === button.dataset.vote));
+  }
+  $('#guess-cancel').classList.toggle('hidden', !isGuesser && !net.amHost);
+  const dialog = $('#guess-dialog');
+  if (!dialog.open) dialog.showModal();
+}
+
 function renderLive() {
   const me = S.players[pid];
   const now = Date.now();
   const exitingLocally = now < net.liveExitPendingUntil;
   const showAny = !!(S.live.on && me && me.mode === 'live' && !exitingLocally) && !fh.on;
+  renderLiveGuess(showAny, me);
+  const miss = S.live.lastGuessMiss;
+  if (showAny && miss && miss.startedAt !== net.guessMissSeen) {
+    net.guessMissSeen = miss.startedAt;
+    const message = `❌ ${miss.nick} nie zgadł(a) — gramy dalej!`;
+    toast(message, 'info', 3400);
+    pushFeed(message, 'no');
+    sfx('pass');
+  }
 
   if (showAny && ui.discordVariantSyncAt !== S.live.started) {
     ui.discordVariantSyncAt = S.live.started;
@@ -7506,6 +7665,18 @@ const A = {
     renderLive();
     setTimeout(() => { if (net.joined) renderLive(); }, 950);
   },
+  guessStart() {
+    const me = S?.players[pid];
+    if (me?.wid && S.live.on && !S.live.guessing) act('guessStart', { wid: me.wid });
+  },
+  guessVote(b) {
+    const guessing = S?.live.guessing;
+    if (guessing) act('guessVote', { vote: b.dataset.vote, startedAt: guessing.startedAt });
+  },
+  guessCancel() {
+    const guessing = S?.live.guessing;
+    if (guessing) act('guessCancel', { startedAt: guessing.startedAt });
+  },
   judge(b) {
     const id = b.dataset.id, w = b.dataset.w;
     if (net.pend[id] && net.pend[id].wid === w) return;
@@ -7639,6 +7810,7 @@ const A = {
     if (!hostOnly() || !await confirmBox('Opróżnić worek?', 'Wszystkie hasła zostaną usunięte z pokoju.', 'Usuń wszystko', true)) return;
     S.words = []; S.used = [];
     for (const p of Object.values(S.players)) p.wid = null;
+    reconcileLiveGuess();
     hostPublish();
     toast('Worek wyczyszczony.', 'warn');
   },
@@ -7684,6 +7856,7 @@ const A = {
     delete net.playerTokens[p.id];
     delete net.lastSeen[p.id];
     checkLiveEmpty();
+    reconcileLiveGuess();
     S.kicked = (S.kicked || []).concat(p.id).slice(-40);
     await hostSendSignedControl('kick', p.id);
     hostPublish();
@@ -7697,6 +7870,11 @@ document.addEventListener('click', e => {
   if (!b || b.disabled) return;
   const f = A[b.dataset.act];
   if (f) { e.preventDefault(); f(b); }
+});
+
+$('#guess-dialog').addEventListener('cancel', e => {
+  e.preventDefault();
+  if (!$('#guess-cancel').classList.contains('hidden')) A.guessCancel();
 });
 
 /* 1.1 — mikrointerakcje: fala (ripple) + dźwięk kliknięcia, jeden delegowany listener */

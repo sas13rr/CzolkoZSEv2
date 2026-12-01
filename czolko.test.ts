@@ -438,6 +438,132 @@ test('new rooms enable turn order and the Live grid follows the next available t
   assert.deepEqual(queue, ['offline', 'next', 'later', 'me']);
 });
 
+function liveGuessFixture() {
+  const player = (id: string, on = true, mode = 'live', wid: string | null = null) =>
+    ({ id, on, mode, wid, nick: id, av: '😎', score: 0, ok: 0, pass: 0 });
+  const guesser = player('guesser', true, 'live', 'secret');
+  const players = {
+    guesser, host: player('host', true, 'lobby'), first: player('first'), second: player('second'),
+    offline: player('offline', false)
+  };
+  const S = {
+    gen: 'room', hostId: 'host', players, rules: { noOwn: true, passMinus: true },
+    words: [{ id: 'secret', t: 'Tajne', by: 'host' }, { id: 'new', t: 'Nowe', by: 'host' }],
+    hist: [] as { r: string; pid: string; w: string }[], used: ['secret'],
+    live: {
+      on: true, base: {}, order: ['guesser', 'offline', 'first', 'second'], turnIdx: 0,
+      settings: { randomOrder: true },
+      guessing: null as null | { pid: string; wid: string; startedAt: number; votes: Record<string, string> },
+      lastGuessMiss: undefined as undefined | { nick: string; startedAt: number }
+    }
+  };
+  const functions = ['hostApply', 'reconcileLiveGuess', 'countLiveGuessVotes', 'record', 'drawFor',
+    'advanceTurnToOnline', 'removeFromTurnOrder', 'ensureTurnOrderIntegrity', 'checkLiveEmpty', 'emptyLiveState', 'hostEndLive'];
+  const body = functions.map(name => {
+    const match = inlineScript.match(new RegExp(`^function ${name}\\([\\s\\S]*?^\\}`, 'm'));
+    assert.ok(match, name);
+    return match[0];
+  }).join('\n');
+  const { hostApply, hostEndLive } = vm.runInNewContext(`${body}\n({ hostApply, hostEndLive });`, {
+    S, pid: 'host', net: { playerTokens: {}, lastSeen: {}, lastGuessStart: 0 },
+    checkRateLimit: () => true, hostOnly: () => true, markDirty: () => {}, hostPublish: () => {},
+    rand: () => 0,
+    wordById: (wid: string) => S.words.find(w => w.id === wid),
+    freeWord: (p: typeof guesser) => { p.wid = null; }
+  });
+  const send = (t: string, from: string, fields = {}) => hostApply({ t, from, gen: S.gen, ...fields });
+  const start = () => {
+    send('guessStart', 'guesser', { wid: 'secret' });
+    assert.ok(S.live.guessing);
+    return S.live.guessing.startedAt;
+  };
+  const vote = (from: string, value: string, startedAt: number) => send('guessVote', from, { vote: value, startedAt });
+  return { S, guesser, players, send, start, vote, hostEndLive };
+}
+
+test('guessStart accepts a Live player with a word and protects an active guess', () => {
+  const { S, send, start } = liveGuessFixture();
+  send('guessStart', 'host');
+  send('guessStart', 'first');
+  send('guessStart', 'guesser', { wid: 'stale' });
+  assert.equal(S.live.guessing, null);
+  const startedAt = start();
+  send('guessStart', 'guesser');
+  send('res', 'guesser', { target: 'guesser', wid: 'secret', r: 'ok' });
+  assert.equal(S.live.guessing?.startedAt, startedAt);
+  assert.equal(S.live.guessing?.wid, 'secret');
+  assert.equal(S.hist.length, 0);
+});
+
+test('guessVote requires a majority of online Live peers and awards a correct guess once', () => {
+  const { S, guesser, start, vote } = liveGuessFixture();
+  const at = start();
+  vote('guesser', 'ok', at);
+  vote('host', 'ok', at);
+  vote('offline', 'ok', at);
+  vote('first', 'ok', at - 1);
+  assert.deepEqual(Object.keys(S.live.guessing!.votes), []);
+  vote('first', 'ok', at);
+  vote('first', 'ok', at);
+  vote('second', 'no', at);
+  assert.ok(S.live.guessing);
+  assert.equal(guesser.score, 0);
+  vote('second', 'ok', at);
+  vote('first', 'ok', at);
+  assert.equal(S.live.guessing, null);
+  assert.equal(guesser.score, 1);
+  assert.equal(guesser.wid, 'new');
+  assert.equal(S.hist.length, 1);
+  assert.equal(S.hist[0].r, 'ok');
+  assert.equal(S.hist[0].w, 'Tajne');
+  assert.equal(S.live.order[S.live.turnIdx], 'first');
+});
+
+test('a majority rejection keeps the word and score and advances the turn', () => {
+  const { S, guesser, start, vote } = liveGuessFixture();
+  const at = start();
+  vote('first', 'no', at);
+  assert.ok(S.live.guessing);
+  vote('second', 'no', at);
+  assert.equal(S.live.guessing, null);
+  assert.equal(guesser.wid, 'secret');
+  assert.equal(guesser.score, 0);
+  assert.equal(guesser.pass, 0);
+  assert.equal(S.hist.length, 0);
+  assert.equal(S.live.lastGuessMiss?.startedAt, at);
+  assert.equal(S.live.order[S.live.turnIdx], 'first');
+});
+
+test('guessCancel works for the guesser and host and stale actions cannot cancel a later guess', () => {
+  const { S, send, start, hostEndLive } = liveGuessFixture();
+  const at = start();
+  send('guessCancel', 'first', { startedAt: at });
+  assert.ok(S.live.guessing);
+  send('guessCancel', 'guesser', { startedAt: at });
+  assert.equal(S.live.guessing, null);
+  const next = start();
+  send('guessCancel', 'host', { startedAt: at });
+  assert.ok(S.live.guessing);
+  send('guessCancel', 'host', { startedAt: next });
+  assert.equal(S.live.guessing, null);
+  start();
+  hostEndLive();
+  assert.equal(S.live.guessing, null);
+});
+
+test('an active guess clears when the player leaves or loses their word', () => {
+  const left = liveGuessFixture();
+  left.start();
+  left.send('exit', 'guesser');
+  assert.equal(left.S.live.guessing, null);
+  const lost = liveGuessFixture();
+  lost.start();
+  lost.guesser.wid = null;
+  lost.send('guessVote', 'first', { vote: 'ok', startedAt: lost.S.live.guessing!.startedAt });
+  assert.equal(lost.S.live.guessing, null);
+  assert.equal(lost.S.hist.length, 0);
+});
+
 test('copy invite link writes only the URL, including in the clipboard fallback', async () => {
   const helpers = inlineScript.match(/function buildInviteLink\(href, code\) \{[\s\S]*?\n\}/);
   const invite = inlineScript.match(/^  invite\(\) \{[\s\S]*?^  \},/m);
