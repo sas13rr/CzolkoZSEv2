@@ -411,6 +411,33 @@ test('submitting the profile joins the invite room directly or goes to step two'
   assert.deepEqual(events, [['step', 2]]);
 });
 
+test('new rooms enable turn order and the Live grid follows the next available turns', () => {
+  const state = inlineScript.match(/function newState\(code\) \{[\s\S]*?\n\}/);
+  const upcoming = inlineScript.match(/function orderUpcomingLivePlayers\([\s\S]*?\n\}/);
+  assert.ok(state && upcoming);
+  const { newState, orderUpcomingLivePlayers } = vm.runInNewContext(
+    `${state[0]}\n${upcoming[0]}\n({ newState, orderUpcomingLivePlayers });`,
+    {
+      APP_ID: 'czolko_1_0_2',
+      pid: 'me',
+      rid: () => 'game',
+      CryptoGuard: {},
+      emptyLiveState: () => ({})
+    }
+  );
+  assert.equal(newState('EKIPA').rules.liveRandomOrder, true);
+
+  const players = [
+    { id: 'later', on: true }, { id: 'offline', on: false },
+    { id: 'next', on: true }, { id: 'outside', on: true }
+  ];
+  const queue = ['offline', 'next', 'later', 'me'];
+  const sorted = orderUpcomingLivePlayers(players, queue, 3);
+  assert.deepEqual(Array.from(sorted, (p: { id: string }) => p.id), ['next', 'later', 'offline', 'outside']);
+  assert.deepEqual(players.map(p => p.id), ['later', 'offline', 'next', 'outside']);
+  assert.deepEqual(queue, ['offline', 'next', 'later', 'me']);
+});
+
 test('copy invite link writes only the URL, including in the clipboard fallback', async () => {
   const helpers = inlineScript.match(/function buildInviteLink\(href, code\) \{[\s\S]*?\n\}/);
   const invite = inlineScript.match(/^  invite\(\) \{[\s\S]*?^  \},/m);

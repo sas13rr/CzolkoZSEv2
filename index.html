@@ -1069,12 +1069,6 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   box-shadow: 0 6px 0 var(--shadow), 0 0 0 3px #ffc23d33, 0 0 34px #ffc23d55, inset 0 1px 0 #ffffff2a;
   animation: turnGlow 1.8s ease-in-out infinite;
 }
-.lcard.on-turn::before {
-  content: '🎤 MÓWI TERAZ'; position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
-  font-size: 10px; font-weight: 800; letter-spacing: .12em; white-space: nowrap;
-  padding: 3px 10px; border-radius: 999px; color: #2b1900;
-  background: linear-gradient(90deg, #ffa516, #ffd55e); box-shadow: var(--glow-amber);
-}
 @keyframes turnGlow { 50% { box-shadow: 0 6px 0 var(--shadow), 0 0 0 5px #ffc23d22, 0 0 44px #ffc23d77, inset 0 1px 0 #ffffff2a; } }
 .lcard.fresh .lc-word { animation: wordIn .6s var(--ease-spring); }
 @keyframes wordIn { 0% { transform: rotateX(80deg) scale(.9); opacity: 0; border-color: var(--lime); box-shadow: var(--glow-lime); } 100% { transform: none; opacity: 1; } }
@@ -1164,6 +1158,46 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 .mini.no { background: #ff4d6a1c; color: #ffa3b2; border: 1px solid #ff4d6a55; }
 @media (hover: hover) { .mini.ok:hover { background: #3cf0a533; } .mini.no:hover { background: #ff4d6a33; } }
 .mini:disabled { opacity: .35; pointer-events: none; }
+
+#turn-bar { flex-direction: row; align-items: center; }
+#turn-bar .turn-queue { flex: 1; min-width: 0; }
+#turn-bar .turn-cta { width: auto; flex-shrink: 0; gap: 4px; }
+
+.live-speaker {
+  position: sticky; top: 0; z-index: 5; margin-bottom: 12px;
+  padding: 8px 0 10px; background: var(--bg);
+}
+.live-speaker h2 { font-size: 13px; font-weight: 800; color: var(--amber); }
+#live-speaker-title { margin-bottom: 5px; }
+.live-speaker .lcard { padding: 8px 10px; gap: 5px; border-radius: 15px; }
+.live-speaker .lcard:hover { transform: none; }
+.live-speaker .lc-word { min-height: 40px; padding: 6px 8px; font-size: clamp(17px, 4vw, 25px); }
+.live-speaker .lc-word.wait, .live-speaker .lc-meta { font-size: 12px; }
+.live-speaker .lc-head .av { width: 34px; height: 34px; font-size: 20px; border-radius: 11px; }
+.live-my-turn {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 12px; padding: 8px 10px; border-radius: 15px; border: 1px solid var(--lime);
+  background: linear-gradient(135deg, #17323b, #17113a);
+}
+.live-my-turn h2 { color: var(--lime); }
+.live-my-turn p { font-size: 13px; }
+.live-my-turn .btn { min-height: 46px; }
+@media (max-width: 520px) {
+  .live-my-turn .btn { width: 100%; }
+}
+@media (max-height: 540px) {
+  #turn-bar { padding-block: 4px; }
+  .live-speaker { padding-block: 4px 6px; margin-bottom: 6px; }
+  .live-speaker .lc-meta { display: none; }
+  #scr-live .live-me { padding-block: 6px calc(6px + var(--safe-b)); }
+  #scr-live .me-btns .btn { min-height: 44px; padding: 8px; font-size: 14px; }
+}
+@media (max-height: 460px) and (min-width: 521px) {
+  .live-speaker .lcard {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center;
+  }
+  .live-speaker .lc-btns { grid-column: 1 / -1; }
+}
 
 .live-me {
   position: relative;
@@ -2151,6 +2185,14 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
     <div class="live-main">
       <div id="turn-bar" class="turn-bar hidden"></div>
       <div class="live-body">
+        <section id="live-speaker" class="live-speaker hidden" aria-label="Aktywna tura">
+          <h2 id="live-speaker-title">🎤 TERAZ MÓWI</h2>
+          <div id="live-speaker-card"></div>
+          <div id="live-my-turn" class="live-my-turn hidden">
+            <div><h2>🎤 TWOJA TURA!</h2><p>Zadawaj pytania ekipie</p></div>
+            <button type="button" class="btn btn-amber" data-act="nextTurn" id="live-next-turn">Skończyłem → Następny</button>
+          </div>
+        </section>
         <div id="live-stats" class="live-stats"></div>
         <div id="live-feed" class="live-feed" aria-live="polite"></div>
         <p class="live-hint">👇 Widzisz hasła pozostałych graczy — swoje masz ukryte! Gdy ekipa powie, że zgadłeś, kliknij <b>SIADŁO</b>.</p>
@@ -3931,7 +3973,7 @@ function newState(code) {
     closed: false,
     locked: false,
     vip: { enabled: false, list: [] },
-    rules: { noOwn: true, passMinus: true, peerJudge: true, liveRandomOrder: false, liveConfirmTurn: false },
+    rules: { noOwn: true, passMinus: true, peerJudge: true, liveRandomOrder: true, liveConfirmTurn: false },
     players: {},
     words: [],
     used: [],
@@ -5053,6 +5095,11 @@ function updateCardHTML(el, html, avatar) {
   renderedHTML.set(el, html);
 }
 
+function movePlayerCard(container, card, before = null) {
+  if (card.isConnected && container.isConnected && container.moveBefore) container.moveBefore(card, before);
+  else container.insertBefore(card, before);
+}
+
 function renderPlayerCards(container, cards) {
   const keys = new Set(cards.map(card => card.key));
   const existing = new Map();
@@ -5078,10 +5125,7 @@ function renderPlayerCards(container, cards) {
     updateCardHTML(el, html, slot);
     if (avatar) updateAvatarEl(slot || el.querySelector('[data-card-avatar]'), avatar);
     const current = container.children[index];
-    if (current !== el) {
-      if (el.parentNode === container && container.moveBefore) container.moveBefore(el, current || null);
-      else container.insertBefore(el, current || null);
-    }
+    if (current !== el) movePlayerCard(container, el, current || null);
   });
 }
 
@@ -6179,6 +6223,17 @@ function renderDiscord(inGame, activeTurnId, isMyTurn, orderOn, confirmOn, order
   if (dc.camOn && dc.localCamStream) dcConnectPeersForMyCam();
 }
 
+function orderUpcomingLivePlayers(players, orderIds, turnIndex) {
+  const upcoming = orderIds.slice(turnIndex + 1).concat(orderIds.slice(0, turnIndex + 1));
+  const positions = new Map(upcoming.map((id, i) => [id, i]));
+  const priority = player => {
+    const position = positions.get(player.id);
+    if (position === undefined) return upcoming.length * 2;
+    return position + (player.on ? 0 : upcoming.length);
+  };
+  return players.slice().sort((a, b) => priority(a) - priority(b));
+}
+
 function renderLive() {
   const me = S.players[pid];
   const now = Date.now();
@@ -6303,22 +6358,11 @@ function renderLive() {
   if (orderOn && orderIds.length) {
     turnBar.classList.remove('hidden');
     turnBar.classList.toggle('turn-pop', now < net.turnPulseUntil);
-    let statusHtml = '';
-    if (isMyTurn) {
-      statusHtml = `<span class="turn-status mine">🎤 Twoja tura! ${confirmOn ? 'Gdy skończysz, oddaj turę.' : 'Twoja kolej w kolejce.'}</span>`;
-    } else if (confirmOn) {
-      statusHtml = `<span class="turn-status wait">⏳ Czekamy na: ${esc(activeTurnPlayer ? activeTurnPlayer.nick : '?')}</span>`;
-    } else {
-      statusHtml = `<span class="turn-status wait">🗣️ Teraz mówi: ${esc(activeTurnPlayer ? activeTurnPlayer.nick : '?')}</span>`;
-    }
-
     const hostTurnBtns = net.amHost
-      ? `<button class="btn btn-ghost btn-xs" data-act="skipTurn" title="Przejdź do następnego gracza">⏭ Pomiń</button>
-         <button class="btn btn-dark btn-xs" data-act="reshuffleOrder" title="Przetasuj kolejkę">🎲</button>`
-      : '';
-
-    const myTurnBtn = isMyTurn
-      ? `<button class="btn ${confirmOn ? 'btn-go' : 'btn-amber'} btn-sm btn-turn-done" data-act="nextTurn"><i class="fa-solid fa-check"></i> Skończyłem → Następny</button>`
+      ? `<div class="turn-cta">
+           <button class="btn btn-ghost btn-xs" data-act="skipTurn" title="Przejdź do następnego gracza">⏭ Pomiń</button>
+           <button class="btn btn-dark btn-xs" data-act="reshuffleOrder" title="Przetasuj kolejkę" aria-label="Przetasuj kolejkę">🎲</button>
+         </div>`
       : '';
 
     const pills = orderIds.map((id, idx) => {
@@ -6328,15 +6372,7 @@ function renderLive() {
       return `<span class="q-pill ${actCls} ${offCls}"><span class="qn">${idx + 1}</span><span>${esc(pl ? pl.av : '😎')}</span><span>${esc(pl ? pl.nick : '?')}${id === pid ? ' (Ty)' : ''}</span></span>`;
     }).join('<i class="fa-solid fa-chevron-right q-arrow" aria-hidden="true"></i>');
 
-    updateHTML(turnBar, `
-      <div class="turn-top">
-        ${statusHtml}
-        <div class="turn-cta">
-          ${myTurnBtn}
-          ${hostTurnBtns}
-        </div>
-      </div>
-      <div class="turn-queue">${pills}</div>`);
+    updateHTML(turnBar, `<div class="turn-queue" aria-label="Kolejka tur">${pills}</div>${hostTurnBtns}`);
   } else {
     turnBar.classList.add('hidden');
     updateHTML(turnBar, '');
@@ -6390,7 +6426,10 @@ function renderLive() {
       <div class="lc-word wait">👋 opuszcza grę</div>`
   }));
 
-  const cards = others.map((p, i) => {
+  const orderedOthers = activeTurnId ? orderUpcomingLivePlayers(others, orderIds, safeTurnIdx) : others;
+  const cards = [];
+  let speakerCard;
+  orderedOthers.forEach((p, i) => {
     const w = wordById(p.wid);
     const fresh = net.prevWid[p.id] !== undefined && net.prevWid[p.id] !== p.wid && p.wid;
     const pend = net.pend[p.id] && net.pend[p.id].wid === p.wid;
@@ -6398,9 +6437,9 @@ function renderLive() {
     const onTurn = p.id === activeTurnId;
     const flash = net.cardFlash[p.id] && now < net.cardFlash[p.id].until ? (net.cardFlash[p.id].r === 'ok' ? 'flash-ok-card' : 'flash-no-card') : '';
     const enterCls = entering.has(p.id) ? 'lc-enter' : '';
-    const delay = entering.has(p.id) && firstPaint ? `${Math.min(i, 8) * 55 / 1000}s` : '';
+    const delay = !onTurn && entering.has(p.id) && firstPaint ? `${Math.min(i, 8) * 55 / 1000}s` : '';
     const roundD = p.score - (base[p.id] ?? 0);
-    return {
+    const card = {
       key: `player:${p.id}`,
       avatar: p,
       className: `lcard ${p.on ? '' : 'off'} ${onTurn ? 'on-turn' : ''} ${fresh ? 'fresh' : ''} ${net.liveLeader === p.id ? 'leader' : ''} ${flash} ${enterCls}`,
@@ -6425,8 +6464,10 @@ function renderLive() {
         <button class="mini ok" data-act="judge" data-id="${esc(p.id)}" data-w="${esc(w.id)}" data-r="ok" ${pend ? 'disabled' : ''}>✓ zgadł(a)</button>
       </div>` : ''}`
     };
+    if (onTurn) speakerCard = card;
+    else cards.push(card);
   });
-  if (!cards.length) {
+  if (!others.length) {
     cards.push({
       key: 'empty',
       className: 'card empty',
@@ -6434,7 +6475,23 @@ function renderLive() {
         Podaj znajomym kod <b style="color:var(--amber)">${esc(net.code)}</b> — ich awatary, nicki i hasła pojawią się tutaj od razu.`
     });
   }
-  renderPlayerCards($('#live-grid'), cards.concat(ghosts));
+  const grid = $('#live-grid');
+  const speakerSlot = $('#live-speaker-card');
+  const previousSpeaker = speakerSlot.firstElementChild;
+  if (previousSpeaker && previousSpeaker.dataset.cardKey !== speakerCard?.key) {
+    movePlayerCard(grid, previousSpeaker);
+  }
+  if (speakerCard && !speakerSlot.firstElementChild) {
+    const nextSpeaker = Array.from(grid.children).find(card => card.dataset.cardKey === speakerCard.key);
+    if (nextSpeaker) movePlayerCard(speakerSlot, nextSpeaker);
+  }
+  renderPlayerCards(speakerSlot, speakerCard ? [speakerCard] : []);
+  renderPlayerCards(grid, cards.concat(ghosts));
+  $('#live-speaker').classList.toggle('hidden', !speakerCard && !isMyTurn);
+  $('#live-speaker-title').classList.toggle('hidden', !speakerCard);
+  $('#live-my-turn').classList.toggle('hidden', !isMyTurn);
+  $('#live-next-turn').classList.toggle('btn-go', confirmOn);
+  $('#live-next-turn').classList.toggle('btn-amber', !confirmOn);
 
   for (const p of Object.values(S.players)) net.prevWid[p.id] = p.wid;
 
