@@ -312,3 +312,86 @@ test('two-step start screen validation and Online/Local Lobby panel logic work c
   assert.match(html, /id="lpanel-online"/);
   assert.match(html, /id="lpanel-local"/);
 });
+
+test('room invites accept mixed-case parameters and generate a clean absolute URL', () => {
+  const constants = inlineScript.match(/const CODE_MIN = [\s\S]*?const CODE_REGEX = [^;]+;/);
+  const helpers = inlineScript.match(/function validateRoomCode\(raw\) \{[\s\S]*?(?=function validateNickInput)/);
+  assert.ok(constants && helpers);
+  const { buildInviteLink, readInviteRoom } = vm.runInNewContext(
+    `${constants[0]}\n${helpers[0]}\n({ buildInviteLink, readInviteRoom });`,
+    { URL }
+  );
+  assert.equal(readInviteRoom(new URLSearchParams('ROOM=ek1pa')).code, 'EK1PA');
+  assert.equal(readInviteRoom(new URLSearchParams('Room=KOD01')).ok, true);
+  assert.equal(readInviteRoom(new URLSearchParams('room=XX')).ok, false);
+  assert.equal(readInviteRoom(new URLSearchParams('room=')).ok, false);
+  assert.equal(readInviteRoom(new URLSearchParams('other=EKIPA')), null);
+
+  const link = buildInviteLink('https://example.com/Czolko/?Room=OLD&debug=1#lobby', 'EK1PA');
+  assert.equal(link, 'https://example.com/Czolko/?room=EK1PA');
+  assert.equal(readInviteRoom(new URL(link).searchParams).code, 'EK1PA');
+  assert.equal(buildInviteLink('file:///index.html', 'EK1PA'), '');
+});
+
+test('submitting the profile joins the invite room directly or goes to step two', () => {
+  const submit = inlineScript.match(/function submitStartProfile\(\) \{[\s\S]*?\n\}/);
+  assert.ok(submit);
+  const ui = { inviteCode: 'EK1PA' };
+  const net = { busy: false };
+  const events: unknown[][] = [];
+  let validNick = false;
+  const submitStartProfile = vm.runInNewContext(`${submit[0]}\nsubmitStartProfile;`, {
+    ui,
+    net,
+    $: (selector: string) => selector,
+    readNick: () => validNick,
+    flashBtn: (selector: string, accepted: boolean) => events.push(['flash', selector, accepted]),
+    enterRoom: (mode: string, code: string) => events.push([mode, code]),
+    setStartStep: (step: number) => events.push(['step', step])
+  });
+  submitStartProfile();
+  assert.deepEqual(events.splice(0), [['flash', '#btn-step-next', false]]);
+  validNick = true;
+  submitStartProfile();
+  assert.deepEqual(events.splice(0), [['join', 'EK1PA']]);
+  net.busy = true;
+  submitStartProfile();
+  assert.deepEqual(events, []);
+  net.busy = false;
+  ui.inviteCode = '';
+  submitStartProfile();
+  assert.deepEqual(events, [['step', 2]]);
+});
+
+test('copy invite link writes only the URL, including in the clipboard fallback', async () => {
+  const helpers = inlineScript.match(/function buildInviteLink\(href, code\) \{[\s\S]*?\n\}/);
+  const invite = inlineScript.match(/^  invite\(\) \{[\s\S]*?^  \},/m);
+  assert.ok(helpers && invite);
+  const linkButton = { onclick: async () => {} };
+  const writes: string[] = [];
+  const fallbackWrites: string[] = [];
+  const navigator = { clipboard: { writeText: async (value: string) => { writes.push(value); } } };
+  const action = vm.runInNewContext(`${helpers[0]}\n({ ${invite[0]} }).invite;`, {
+    URL,
+    net: { code: 'EK1PA' },
+    location: { href: 'https://example.com/game/?old=value#fragment' },
+    navigator,
+    APP_NAME: 'Czółko',
+    QRGen: { toSvg: () => '' },
+    validateRoomCode: (code: string) => ({ ok: true, code }),
+    modal: () => {},
+    esc: (value: string) => value,
+    $: (selector: string) => selector === '#inv-copy-link' ? linkButton : selector === '#inv-share' ? null : {},
+    copyTextFallback: (value: string) => { fallbackWrites.push(value); return true; },
+    flashBtn: () => {},
+    toast: () => {}
+  });
+  action();
+  await linkButton.onclick();
+  assert.deepEqual(writes, ['https://example.com/game/?room=EK1PA']);
+  assert.deepEqual(fallbackWrites, []);
+
+  navigator.clipboard.writeText = async () => { throw new Error('Clipboard unavailable'); };
+  await linkButton.onclick();
+  assert.deepEqual(fallbackWrites, ['https://example.com/game/?room=EK1PA']);
+});
