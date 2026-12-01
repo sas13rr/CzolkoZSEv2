@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090616">
-<meta name="application-name" content="CZÓŁKO 1.2.0">
-<meta name="description" content="CZÓŁKO 1.2.0 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
-<meta property="og:title" content="CZÓŁKO 1.2.0 — Imprezowa Gra Ekipy">
-<meta property="og:description" content="CZÓŁKO 1.2.0 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
-<meta name="version" content="1.2.0">
-<title>CZÓŁKO 1.2.0 — Imprezowa Gra Ekipy</title>
+<meta name="application-name" content="CZÓŁKO 1.2.1">
+<meta name="description" content="CZÓŁKO 1.2.1 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
+<meta property="og:title" content="CZÓŁKO 1.2.1 — Imprezowa Gra Ekipy">
+<meta property="og:description" content="CZÓŁKO 1.2.1 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
+<meta name="version" content="1.2.1">
+<title>CZÓŁKO 1.2.1 — Imprezowa Gra Ekipy</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* ==========================================================================
-   CZÓŁKO 1.2.0 — DESIGN SYSTEM (Dark / Neon, Mobile-first, Safe Area)
+   CZÓŁKO 1.2.1 — DESIGN SYSTEM (Dark / Neon, Mobile-first, Safe Area)
    Paleta: fiolet • róż • cyan • lime  |  Animacje: transform + opacity
    ========================================================================== */
 :root {
@@ -1254,7 +1254,12 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 
 /* ---------- TRYB DISCORD / KAMERA (SIATKA 16:9 + WEBRTC) ---------- */
 #scr-discord {
-  background: radial-gradient(120% 90% at 50% 0%, #1d144d 0%, #090616 62%);
+  --dc-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dc-sticker-shadow: 0 3px 0 #a9b8ed, 0 5px 0 #0b1136b3;
+  background:
+    radial-gradient(ellipse at 88% 12%, #3144aa9c 0%, transparent 48%),
+    radial-gradient(ellipse at 8% 60%, #234f9d80 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 0%, #252477 0%, #121847 54%, #080c24 100%);
 }
 #scr-discord .dc-top {
   flex-wrap: wrap;
@@ -1275,6 +1280,18 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
 }
 #dc-turn-bar .turn-cta { flex-wrap: wrap; }
+.dc-action { transition: transform .12s ease, box-shadow .12s ease; }
+@media (hover: hover) {
+  .dc-action:enabled:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 var(--sd), inset 0 0 0 2px #ffffff80;
+    filter: none;
+  }
+}
+.dc-action:enabled:active {
+  transform: scale(0.96);
+  box-shadow: 0 2px 0 var(--sd);
+}
 .dc-top .btn-dc-on {
   background: linear-gradient(135deg, #10a36f, #3cf0a5);
   color: #052116;
@@ -1405,7 +1422,7 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   color: #fff;
   font: 700 clamp(13px, 3cqw, 28px)/1 'Fredoka', sans-serif;
   pointer-events: none;
-  animation: dcVsEnter .28s var(--ease-spring) both;
+  animation: dcVsEnter .28s var(--dc-spring) both;
 }
 @keyframes dcVsEnter {
   from { transform: scale(.55); opacity: 0; }
@@ -1434,6 +1451,12 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(6, 4, 18, .25) 0%, transparent 34%, transparent 66%, rgba(6, 4, 18, .55) 100%);
 }
+.dc-tile:not(.has-video) .dc-media {
+  background:
+    radial-gradient(ellipse at 50% 30%, hsl(var(--dc-tile-hue, 260) 64% 38%), transparent 74%),
+    linear-gradient(155deg, hsl(var(--dc-tile-hue, 260) 56% 24%), hsl(var(--dc-tile-hue, 260) 53% 11%));
+}
+.dc-tile:not(.has-video) .dc-media::after { display: none; }
 .dc-video {
   width: 100%; height: 100%; object-fit: cover; display: none;
   background: #070415;
@@ -1442,7 +1465,7 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 .dc-tile.is-me .dc-video { transform: scaleX(-1); }
 .dc-av-wrap {
   position: relative; z-index: 1;
-  display: flex; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
 }
 .dc-tile.has-video .dc-av-wrap { display: none; }
 .dc-av {
@@ -1458,6 +1481,24 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   transition: transform .22s var(--ease-spring), border-color .22s ease, box-shadow .22s ease;
 }
 .dc-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dc-av-wrap .dc-av {
+  border-color: hsl(var(--dc-tile-hue, 260) 82% 73%);
+  background: hsl(var(--dc-tile-hue, 260) 58% 22%);
+  box-shadow: 0 4px 0 hsl(var(--dc-tile-hue, 260) 60% 13%);
+  color: #fff;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+}
+.dc-cam-status {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #10152b;
+  color: #f0f3ff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
 /* Plakietka punktów w prawym górnym rogu + korona lidera */
 .dc-score-badge {
   position: absolute;
@@ -1467,6 +1508,7 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   border-radius: 999px;
   background: #fff;
   color: #17112d;
+  box-shadow: var(--dc-sticker-shadow);
 }
 .dc-score-badge .dc-pts {
   font-family: 'Fredoka', sans-serif;
@@ -1476,13 +1518,25 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 }
 .dc-score-badge small { font-size: 11px; font-weight: 800; color: #514968; }
 .dc-tile.is-leader .dc-score-badge { outline: 2px solid var(--amber); }
-.dc-score-badge.score-up { animation: dcScorePop .75s var(--ease-spring); }
-@keyframes dcScorePop {
-  0%, 100% { transform: scale(1); }
-  38% { transform: scale(1.16); }
+.dc-score-gain {
+  position: absolute;
+  right: 3px;
+  top: 100%;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #b6ffdb;
+  color: #053221;
+  font-size: 13px;
+  font-weight: 900;
+  opacity: 0;
+  pointer-events: none;
 }
-.dc-crown { font-size: 15px; line-height: 1; display: none; }
-.dc-tile.is-leader .dc-crown { display: block; }
+.dc-crown { font-size: 15px; line-height: 1; display: none; transform-origin: 50% 85%; }
+.dc-tile.is-leader .dc-crown { display: block; animation: dcCrownSway 2.8s ease-in-out infinite; }
+@keyframes dcCrownSway {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg) scale(1.08); }
+}
 
 .dc-top-badges {
   position: absolute;
@@ -1494,8 +1548,13 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   padding: 3px 12px; border-radius: 999px;
   background: #fff;
   color: #22153c; font-size: 13px; font-weight: 900;
+  box-shadow: var(--dc-sticker-shadow);
 }
-.dc-tile.is-turn .dc-turn-tag { display: block; }
+.dc-tile.is-turn .dc-turn-tag { display: block; animation: dcStickerEnter .24s var(--dc-spring) both; }
+@keyframes dcStickerEnter {
+  from { transform: scale(.72); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
 
 /* Akcje sędziowania ✓ / ✕ (subtelne przy hoverze na PC, widoczne na mobile) */
 .dc-judge {
@@ -1555,7 +1614,7 @@ body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; 
   border-radius: 999px;
   background: #fff;
   color: #130a32;
-  box-shadow: 0 3px 8px #0005;
+  box-shadow: var(--dc-sticker-shadow);
   font-family: 'Fredoka', sans-serif;
   font-weight: 700;
   font-size: clamp(14px, 1.85vw, 21px);
@@ -1605,9 +1664,32 @@ body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; 
   pointer-events: auto;
   transition-delay: 0s;
 }
+.dc-success-banner { position: relative; }
 .dc-success h2 {
+  position: relative;
   color: #b6ffdb;
   font: 700 clamp(26px, 6vw, 48px)/1.1 'Fredoka', sans-serif;
+}
+.dc-success.is-visible h2 { animation: dcStickerEnter .38s var(--dc-spring) both; }
+.dc-success-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.dc-success-sparks i {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 7px; height: 7px;
+  border-radius: 2px;
+  background: var(--spark);
+  opacity: 0;
+}
+.dc-success.is-visible .dc-success-sparks i { animation: dcSuccessSpark 1.5s ease-out both; }
+@keyframes dcSuccessSpark {
+  0% { transform: translate(0, 0) scale(.5); opacity: 0; }
+  16% { opacity: 1; }
+  60% { opacity: .8; }
+  100% { transform: translate(var(--x), var(--y)) rotate(150deg) scale(.35); opacity: 0; }
 }
 .dc-success-card {
   display: grid;
@@ -1621,7 +1703,8 @@ body.app-phone .dc-judge { opacity: .94; transform: none; pointer-events: auto; 
   transform: rotate(-3deg);
   overflow-wrap: anywhere;
 }
-.dc-success.is-visible .dc-success-card { animation: dcSuccessEnter .28s var(--ease-out); }
+.dc-success.is-visible .dc-success-card { animation: dcSuccessEnter .32s var(--dc-spring) both; }
+.dc-success.is-visible .dc-success-points { animation: dcStickerEnter .34s var(--dc-spring) .12s both; }
 .dc-success-card .dc-av { width: 64px; height: 64px; font-size: 32px; }
 .dc-success-word { color: #fff; font: 700 clamp(21px, 4vw, 32px)/1.15 'Fredoka', sans-serif; }
 @keyframes dcSuccessEnter {
@@ -1679,6 +1762,12 @@ body.app-phone .dc-mobile-bar { display: flex; }
   .dc-grid.is-vs .dc-word-pill {
     min-width: 0; max-width: calc(100% - 10px); padding: 4px 8px; font-size: 12px;
   }
+  .dc-grid:is(.is-vs, .is-spotlight) .dc-tile:not(.is-spotlight-player) .dc-av-wrap {
+    flex-direction: row;
+    gap: 5px;
+    transform: translateY(-5px);
+  }
+  .dc-grid:is(.is-vs, .is-spotlight) .dc-cam-status { font-size: 9px; }
 }
 
 /* ---------- NA CZOLE ---------- */
@@ -1838,7 +1927,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
         <div class="logo-row">
           <div class="logo-badge" aria-hidden="true">📱</div>
           <h1><span class="h-main">CZÓŁKO</span><span class="h-io">.IO</span></h1>
-          <span id="ver-pill" class="ver-pill">1.2.0</span>
+          <span id="ver-pill" class="ver-pill">1.2.1</span>
         </div>
         <p class="hero-tag">Imprezowa gra dla całej ekipy. <b>Wszyscy widzą Twoje hasło — oprócz Ciebie.</b></p>
         <div class="feat-row">
@@ -1927,7 +2016,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <p id="enter-status" class="dim" role="status" style="text-align:center;font-size:13px"></p>
       <button id="enter-cancel" class="btn btn-dark btn-xs" data-act="cancelEnter"><i class="fa-solid fa-xmark"></i> Anuluj łączenie</button>
     </div>
-    <p class="start-foot">CZÓŁKO 1.2.0 • działa w przeglądarce — wystarczy kod pokoju</p>
+    <p class="start-foot">CZÓŁKO 1.2.1 • działa w przeglądarce — wystarczy kod pokoju</p>
   </div>
 </section>
 
@@ -1954,7 +2043,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
             <span class="row" style="gap:6px">
               <span class="dim" style="font-size:11px;font-weight:800">KOD</span>
               <b id="hdr-code">-----</b>
-              <span id="hdr-sec" class="chip lime" style="font-size:9px;padding:1px 6px">1.2.0</span>
+              <span id="hdr-sec" class="chip lime" style="font-size:9px;padding:1px 6px">1.2.1</span>
               <i class="fa-solid fa-qrcode dim" style="font-size:12px"></i>
             </span>
             <span class="row" style="gap:6px;font-size:12px;font-weight:700">
@@ -2402,12 +2491,24 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
     <button type="button" class="btn btn-pri" data-act="guessStart" disabled>🎯 Zgaduję!</button>
   </div>
   <div id="dc-success" class="dc-success" role="status" aria-hidden="true">
-    <h2>Poprawna odpowiedź!</h2>
+    <div class="dc-success-banner">
+      <div class="dc-success-sparks" aria-hidden="true">
+        <i style="--x:-132px;--y:-43px;--spark:#75b5ff"></i>
+        <i style="--x:-94px;--y:43px;--spark:#ffcc64"></i>
+        <i style="--x:-62px;--y:-59px;--spark:#a5ffd5"></i>
+        <i style="--x:-24px;--y:54px;--spark:#ff83af"></i>
+        <i style="--x:32px;--y:-58px;--spark:#ffcc64"></i>
+        <i style="--x:74px;--y:56px;--spark:#75b5ff"></i>
+        <i style="--x:102px;--y:-39px;--spark:#ff83af"></i>
+        <i style="--x:132px;--y:31px;--spark:#a5ffd5"></i>
+      </div>
+      <h2>Poprawna odpowiedź!</h2>
+    </div>
     <div class="dc-success-card">
       <div id="dc-success-avatar" class="dc-av" aria-hidden="true"></div>
       <strong id="dc-success-nick"></strong>
       <p id="dc-success-word" class="dc-success-word"></p>
-      <span class="chip lime">+1 pkt</span>
+      <span class="chip lime dc-success-points">+1 pkt</span>
     </div>
   </div>
 </section>
@@ -2426,7 +2527,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
     <p id="dc-correct-text"></p>
     <form method="dialog" class="row">
       <button class="btn btn-ghost grow">Anuluj</button>
-      <button type="button" class="btn btn-go grow" data-act="dcConfirmCorrect">Zgadł!</button>
+      <button type="button" class="btn btn-go grow dc-action" data-act="dcConfirmCorrect">Zgadł!</button>
     </form>
   </div>
 </dialog>
@@ -2443,7 +2544,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <button type="button" class="btn btn-go" data-act="guessVote" data-vote="ok" aria-pressed="false">✅ Zgadł!</button>
       <button type="button" class="btn btn-no" data-act="guessVote" data-vote="no" aria-pressed="false">❌ Nie zgadł</button>
     </div>
-    <button type="button" id="dc-guess-confirm" class="btn btn-go hidden" data-act="dcHostConfirm">Zgadł! (+1 pkt)</button>
+    <button type="button" id="dc-guess-confirm" class="btn btn-go dc-action hidden" data-act="dcHostConfirm">Zgadł! (+1 pkt)</button>
     <button type="button" id="guess-cancel" class="btn btn-ghost hidden" data-act="guessCancel">Anuluj</button>
   </div>
 </dialog>
@@ -2494,11 +2595,11 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 <script>
 'use strict';
 /* ============================================================================
-   CZÓŁKO 1.2.0 — SILNIK GRY, BEZPIECZEŃSTWO I SYNCHRONIZACJA
+   CZÓŁKO 1.2.1 — SILNIK GRY, BEZPIECZEŃSTWO I SYNCHRONIZACJA
    Wydanie 1.1: nowa oprawa, system animacji, sound design (Web Audio),
    podium, kanał wydarzeń. Protokół sieciowy bez zmian (zgodny z 1.0.2).
    ============================================================================ */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const APP_NAME = `CZÓŁKO ${APP_VERSION}`;
 // UWAGA: identyfikatory protokołu celowo bez zmian — zgodność pokoi i stanu z 1.0.2.
 const APP_ID = 'czolko_1_0_2';
@@ -6266,7 +6367,10 @@ function dcCreateTileEl(id) {
   tile.innerHTML = `
     <div class="dc-media">
       <video class="dc-video" autoplay playsinline muted></video>
-      <div class="dc-av-wrap"><div class="dc-av"></div></div>
+      <div class="dc-av-wrap">
+        <div class="dc-av"></div>
+        <span class="dc-cam-status">Bez kamery</span>
+      </div>
     </div>
     <div class="dc-top-badges">
       <span class="dc-turn-tag">Czółko</span>
@@ -6278,6 +6382,7 @@ function dcCreateTileEl(id) {
       <span class="dc-crown" aria-hidden="true">👑</span>
       <span class="dc-pts">0</span>
       <small>pkt</small>
+      <span class="dc-score-gain" aria-hidden="true"></span>
     </div>
     <div class="dc-nick-badge">
       <i class="fa-solid fa-video-slash dc-ic dc-cam-ic" aria-hidden="true"></i>
@@ -6432,6 +6537,34 @@ function dcTileWord(player, viewerId) {
   };
 }
 
+function dcRenderScore(tile, score) {
+  const points = tile.querySelector('.dc-pts');
+  const previous = points.dataset.prevScore;
+  const text = String(score);
+  if (previous === text) return;
+  points.textContent = text;
+  points.dataset.prevScore = text;
+  const delta = score - Number(previous);
+  const badge = tile.querySelector('.dc-score-badge');
+  if (!(delta > 0) || RM.matches || typeof badge.animate !== 'function') return;
+
+  const gain = badge.querySelector('.dc-score-gain');
+  badge.getAnimations().forEach(animation => animation.cancel());
+  gain.getAnimations().forEach(animation => animation.cancel());
+  gain.textContent = '+' + delta;
+  badge.animate([
+    { transform: 'scale(1)' },
+    { transform: 'scale(1.15)', offset: .36 },
+    { transform: 'scale(1)' }
+  ], { duration: 320, easing: 'ease-out' });
+  gain.animate([
+    { opacity: 0, transform: 'translateY(-3px) scale(.82)' },
+    { opacity: 1, transform: 'translateY(2px) scale(1.06)', offset: .22 },
+    { opacity: 1, offset: .55 },
+    { opacity: 0, transform: 'translateY(14px) scale(1)' }
+  ], { duration: 620, easing: 'ease-out' });
+}
+
 function renderDiscord(inGame) {
   const el = $('#scr-discord');
   const now = Date.now();
@@ -6513,10 +6646,10 @@ function renderDiscord(inGame) {
     const turnLocked = drawing || Boolean(live.guessing || vs || success);
     const canConfirm = isDiscordRound && !success && !drawing && !live.guessing && activePlayer?.wid &&
       (net.amHost || (me?.on && !isMyTurn));
-    const confirmButton = canConfirm ? '<button class="btn btn-go btn-sm" data-act="dcCorrect">Zgadł!</button>' : '';
+    const confirmButton = canConfirm ? '<button class="btn btn-go btn-sm dc-action" data-act="dcCorrect">Zgadł!</button>' : '';
     const canDraw = !turnLocked && inGame.some(p => p.on && p.id !== activeTurnId);
     const drawButton = isDiscordRound && net.amHost
-      ? `<button class="btn btn-pri btn-sm" data-act="dcDraw" ${canDraw ? '' : 'disabled'}>🎲 Losuj gracza</button>`
+      ? `<button class="btn btn-pri btn-sm dc-action" data-act="dcDraw" ${canDraw ? '' : 'disabled'}>🎲 Losuj gracza</button>`
       : '';
     const layoutButton = isDiscordRound && net.amHost && activeTurnId && !vs && !success
       ? `<button class="btn btn-ghost btn-sm" data-act="dcLayout" data-view="${spotlightId ? 'grid' : 'spotlight'}" ${drawing ? 'disabled' : ''}>${spotlightId ? 'Widok siatki' : 'Spotlight'}</button>`
@@ -6525,7 +6658,7 @@ function renderDiscord(inGame) {
     const canStartVs = vsStarter && inGame.some(p => p.on && p.id !== vsStarter);
     const vsButton = canEndVs
       ? '<button class="btn btn-no btn-sm" data-act="dcVsEnd">Zakończ VS</button>'
-      : (canStartVs ? '<button class="btn btn-ghost btn-sm" data-act="dcVsPick">VS</button>' : '');
+      : (canStartVs ? '<button class="btn btn-ghost btn-sm dc-action" data-act="dcVsPick">VS</button>' : '');
     const hostTurnBtns = orderOn && net.amHost
       ? `<button class="btn btn-ghost btn-xs" data-act="skipTurn" ${turnLocked ? 'disabled' : ''} title="Przejdź do następnego gracza">⏭ Pomiń</button>
          <button class="btn btn-dark btn-xs" data-act="reshuffleOrder" ${drawing || vs || success ? 'disabled' : ''} title="Przetasuj kolejkę" aria-label="Przetasuj kolejkę">🔀</button>`
@@ -6610,7 +6743,11 @@ function renderDiscord(inGame) {
 
     // Aktualizacja awatara bez resetowania GIF-ów!
     const avBox = tile.querySelector('.dc-av');
-    if (avBox) updateAvatarEl(avBox, p);
+    const avatar = p.av || Array.from(String(p.nick || '').trim())[0]?.toLocaleUpperCase('pl') || '?';
+    updateAvatarEl(avBox, p.av ? p : { ...p, av: avatar });
+    const camStatus = tile.querySelector('.dc-cam-status');
+    const status = p.on ? 'Bez kamery' : 'Offline';
+    if (camStatus.textContent !== status) camStatus.textContent = status;
 
     // Strumień wideo (lokalny dla siebie, zdalny P2P dla innych)
     const stream = isMe ? (dc.camOn ? dc.localCamStream : null) : (dc.remoteStreams[p.id] || null);
@@ -6621,21 +6758,7 @@ function renderDiscord(inGame) {
     const nickText = p.nick + (isMe ? ' (Ty)' : '') + (p.id === S.hostId ? ' 👑' : '');
     if (nickEl && nickEl.textContent !== nickText) nickEl.textContent = nickText;
 
-    // Plakietka punktów (z subtelnym pulsem przy wzroście wyniku)
-    const ptsEl = tile.querySelector('.dc-pts');
-    const scoreBadge = tile.querySelector('.dc-score-badge');
-    if (ptsEl && ptsEl.textContent !== String(p.score)) {
-      const prevScore = Number(ptsEl.dataset.prevScore);
-      ptsEl.textContent = String(p.score);
-      ptsEl.dataset.prevScore = String(p.score);
-      if (scoreBadge && Number.isFinite(prevScore) && p.score > prevScore) {
-        scoreBadge.classList.remove('score-up');
-        void scoreBadge.offsetWidth;
-        scoreBadge.classList.add('score-up');
-      }
-    } else if (ptsEl && ptsEl.dataset.prevScore === undefined) {
-      ptsEl.dataset.prevScore = String(p.score);
-    }
+    dcRenderScore(tile, p.score);
 
     // Dolna pigułka z hasłem
     const wordEl = tile.querySelector('.dc-word-pill');
