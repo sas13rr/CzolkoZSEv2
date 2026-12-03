@@ -694,6 +694,38 @@ test('new rooms enable turn order and the Live grid follows the next available t
   assert.deepEqual(queue, ['offline', 'next', 'later', 'me']);
 });
 
+test('Ekipa Live keeps the current speaker first and the other cards in upcoming turn order', () => {
+  const fn = inlineScript.match(/function orderUpcomingLivePlayers\([\s\S]*?\n\}/);
+  assert.ok(fn);
+  const orderPlayers = vm.runInNewContext(fn[0] + '\norderUpcomingLivePlayers;');
+  const players = ['c', 'a', 'd', 'b'].map(id => ({ id, on: id !== 'd' }));
+  const queue = ['a', 'b', 'c', 'd'];
+  const sorted = (turn: number) => Array.from(orderPlayers(players, queue, turn), (p: { id: string }) => p.id);
+  assert.deepEqual(sorted(1), ['b', 'c', 'a', 'd']);
+  assert.deepEqual(sorted(2), ['c', 'a', 'b', 'd']);
+  assert.deepEqual(players.map(p => p.id), ['c', 'a', 'd', 'b']);
+});
+
+test('action confirmation arms once, expires after three seconds and switches to the clicked action', () => {
+  const duration = inlineScript.match(/const ACTION_CONFIRM_MS = \d+;/);
+  const fn = inlineScript.match(/function stepActionConfirmation\([\s\S]*?\n\}/);
+  assert.ok(duration && fn);
+  const step = vm.runInNewContext(duration[0] + '\n' + fn[0] + '\nstepActionConfirmation;');
+  const state = { key: null as string | null, exp: 0 };
+  assert.equal(step(state, 'pass', 1000), false);
+  assert.deepEqual(state, { key: 'pass', exp: 4000 });
+  assert.equal(step(state, 'pass', 3999), true);
+  assert.deepEqual(state, { key: null, exp: 0 });
+
+  assert.equal(step(state, 'pass', 5000), false);
+  assert.equal(step(state, 'pass', 8001), false);
+  assert.deepEqual(state, { key: 'pass', exp: 11001 });
+  assert.equal(step(state, 'ok', 8100), false);
+  assert.deepEqual(state, { key: 'ok', exp: 11100 });
+  assert.equal(step(state, null, 8200), false);
+  assert.deepEqual(state, { key: null, exp: 0 });
+});
+
 function liveGuessFixture(variant = 'live', now = Date.now) {
   const player = (id: string, on = true, mode = 'live', wid: string | null = null) =>
     ({ id, on, mode, wid, nick: id, av: '😎', score: 0, ok: 0, pass: 0 });
@@ -747,6 +779,25 @@ function liveGuessFixture(variant = 'live', now = Date.now) {
   const vote = (from: string, value: string, startedAt: number) => send('guessVote', from, { vote: value, startedAt });
   return { S, guesser, players, send, start, vote, hostEndLive, hostStartLive, discordGuesserId, timers, hostResumeDiscordSuccess };
 }
+
+test('Ekipa Live rejects PASS and SIADŁO for another player even from the Host', () => {
+  for (const result of ['pass', 'ok']) {
+    const { S, guesser, players, send } = liveGuessFixture();
+    Object.assign(S.rules, { peerJudge: true });
+    players.host.mode = 'live';
+    const action = { target: guesser.id, wid: 'secret', r: result };
+    send('res', 'first', action);
+    send('res', 'host', action);
+    assert.equal(guesser.score, 0);
+    assert.equal(guesser.wid, 'secret');
+    assert.equal(S.hist.length, 0);
+
+    send('res', guesser.id, action);
+    assert.equal(guesser.score, result === 'ok' ? 1 : -1);
+    assert.equal(guesser.wid, 'new');
+    assert.equal(S.hist[0].r, result);
+  }
+});
 
 test('Discord shuffles once at startup, skips offline players and cycles without another draw', () => {
   let now = 10_000;

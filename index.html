@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090616">
-<meta name="application-name" content="CZÓŁKO 1.2.2">
-<meta name="description" content="CZÓŁKO 1.2.2 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
-<meta property="og:title" content="CZÓŁKO 1.2.2 — Imprezowa Gra Ekipy">
-<meta property="og:description" content="CZÓŁKO 1.2.2 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
-<meta name="version" content="1.2.2">
-<title>CZÓŁKO 1.2.2 — Imprezowa Gra Ekipy</title>
+<meta name="application-name" content="CZÓŁKO 1.2.3">
+<meta name="description" content="CZÓŁKO 1.2.3 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
+<meta property="og:title" content="CZÓŁKO 1.2.3 — Imprezowa Gra Ekipy">
+<meta property="og:description" content="CZÓŁKO 1.2.3 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
+<meta name="version" content="1.2.3">
+<title>CZÓŁKO 1.2.3 — Imprezowa Gra Ekipy</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* ==========================================================================
-   CZÓŁKO 1.2.2 — DESIGN SYSTEM (Dark / Neon, Mobile-first, Safe Area)
+   CZÓŁKO 1.2.3 — DESIGN SYSTEM (Dark / Neon, Mobile-first, Safe Area)
    Paleta: fiolet • róż • cyan • lime  |  Animacje: transform + opacity
    ========================================================================== */
 :root {
@@ -142,6 +142,10 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 .btn:active { transform: translateY(4px) scale(.985); box-shadow: 0 1px 0 var(--sd), 0 4px 12px -6px var(--gl), inset 0 1px 0 #ffffff26; transition-duration: .06s; }
 .btn:disabled { opacity: .38; pointer-events: none; filter: grayscale(.35); box-shadow: 0 3px 0 var(--sd); }
+.btn.is-confirming {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
 .btn.is-success { animation: btnOk .5s var(--ease-spring); }
 .btn.is-error { animation: btnErr .42s ease; }
 @keyframes btnOk { 40% { transform: scale(1.06); filter: brightness(1.3); } }
@@ -572,7 +576,7 @@ body.app-phone .modes,
 body.app-phone .grid2 { grid-template-columns: 1fr; }
 body.app-phone .roster { grid-template-columns: 1fr; }
 body.app-phone #main-tabs { display: none; }
-body.app-phone main.room { padding: 12px 12px calc(92px + var(--safe-b)); gap: 12px; }
+body.app-phone main.room { padding: 12px 12px calc(68px + var(--safe-b)); gap: 12px; }
 body.app-phone .card { padding: 14px; border-radius: 18px; }
 body.app-phone .mobile-dock {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
@@ -580,14 +584,14 @@ body.app-phone .mobile-dock {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
   background: linear-gradient(180deg, rgba(16, 11, 40, .94), rgba(9, 6, 22, .98));
   border-top: 1px solid var(--line-hi);
-  padding: 6px 8px calc(8px + var(--safe-b));
+  padding: 4px 8px calc(5px + var(--safe-b));
   box-shadow: 0 -10px 30px rgba(0, 0, 0, .65);
 }
 body.app-phone .mobile-dock.is-host { grid-template-columns: repeat(4, 1fr); }
 .mobile-dock button {
   position: relative; border: 0; background: transparent; color: var(--mute);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  padding: 7px 4px; border-radius: 14px; font-size: 11px; font-weight: 800; min-height: 50px;
+  padding: 4px; border-radius: 12px; font-size: 11px; font-weight: 800; min-height: 44px;
   transition: color var(--t-med), background var(--t-med), transform var(--t-fast);
 }
 .mobile-dock button i { font-size: 17px; }
@@ -610,7 +614,17 @@ body.app-phone .mobile-dock.is-host { grid-template-columns: repeat(4, 1fr); }
 body.app-pc .mobile-dock { display: none !important; }
 
 /* ---------- POKÓJ (HEADER + TABS + MAIN) ---------- */
-#scr-room { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; animation: fadeIn .35s ease; }
+#scr-room, #scr-live {
+  height: 100dvh;
+  min-height: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+}
+#scr-room { display: flex; flex-direction: column; animation: fadeIn .35s ease; }
+#scr-room > header { flex-shrink: 0; }
+#view-lobby { min-height: 0; }
 header.top {
   position: sticky; top: 0; z-index: 30;
   background: linear-gradient(180deg, #0b0720f2, #0b0720d9);
@@ -1011,10 +1025,13 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- EKIPA LIVE: UKŁAD TELEFON + PC ---------- */
-.live-shell { flex: 1; min-height: 0; width: 100%; max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; }
-.live-main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.live-body { flex: 1; overflow-y: auto; padding: 12px calc(12px + var(--safe-r)) 16px calc(12px + var(--safe-l)); overscroll-behavior: contain; }
-.live-hint { font-size: 13px; color: var(--mute); text-align: center; font-weight: 600; margin-bottom: 12px; }
+.live-shell { flex: 1; min-height: 0; width: 100%; max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; }
+.live-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.live-body {
+  flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y;
+  padding: 12px calc(12px + var(--safe-r)) calc(20px + var(--safe-b)) calc(12px + var(--safe-l));
+  overscroll-behavior-y: contain;
+}
 
 .live-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
 .lst {
@@ -1136,6 +1153,10 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 .lc-head { display: flex; align-items: center; gap: 10px; }
 .lc-head .nick { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; }
 .lc-head small { color: var(--mute); font-size: 12px; font-weight: 700; }
+.lc-author {
+  min-width: 0; max-width: 34%; color: var(--mute); font-size: 12px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .lc-score { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
 .lc-score .pscore { font-size: 24px; line-height: 1; }
 .lc-score small { font-size: 10px; font-weight: 800; color: var(--lime); }
@@ -1151,13 +1172,6 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 }
 .lc-word.wait { font-size: 14px; color: var(--dim); font-family: 'Outfit', sans-serif; border-style: dashed; text-shadow: none; background: #08051a; }
 .lc-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--mute); font-weight: 700; flex-wrap: wrap; }
-.lc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 2px; }
-.mini { border: 0; border-radius: 12px; padding: 9px 8px; font-weight: 800; font-size: 12px; min-height: 42px; transition: filter var(--t-fast), transform var(--t-fast), background var(--t-med); }
-.mini:active { transform: translateY(1px) scale(.97); }
-.mini.ok { background: #3cf0a51e; color: #8ff8cb; border: 1px solid #3cf0a566; }
-.mini.no { background: #ff4d6a1c; color: #ffa3b2; border: 1px solid #ff4d6a55; }
-@media (hover: hover) { .mini.ok:hover { background: #3cf0a533; } .mini.no:hover { background: #ff4d6a33; } }
-.mini:disabled { opacity: .35; pointer-events: none; }
 
 #turn-bar { flex-direction: row; align-items: center; }
 #turn-bar .turn-queue { flex: 1; min-width: 0; }
@@ -1166,25 +1180,16 @@ body.app-phone .modes { grid-template-columns: 1fr; }
 .live-speaker {
   position: sticky; top: 0; z-index: 5; margin-bottom: 12px;
   padding: 8px 0 10px; background: var(--bg);
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px;
 }
 .live-speaker h2 { font-size: 13px; font-weight: 800; color: var(--amber); }
-#live-speaker-title { margin-bottom: 5px; }
+#live-speaker-card { grid-area: 2 / 1 / 3 / -1; }
 .live-speaker .lcard { padding: 8px 10px; gap: 5px; border-radius: 15px; }
 .live-speaker .lcard:hover { transform: none; }
 .live-speaker .lc-word { min-height: 40px; padding: 6px 8px; font-size: clamp(17px, 4vw, 25px); }
 .live-speaker .lc-word.wait, .live-speaker .lc-meta { font-size: 12px; }
 .live-speaker .lc-head .av { width: 34px; height: 34px; font-size: 20px; border-radius: 11px; }
-.live-my-turn {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 6px 12px; padding: 8px 10px; border-radius: 15px; border: 1px solid var(--lime);
-  background: linear-gradient(135deg, #17323b, #17113a);
-}
-.live-my-turn h2 { color: var(--lime); }
-.live-my-turn p { font-size: 13px; }
-.live-my-turn .btn { min-height: 46px; }
-@media (max-width: 520px) {
-  .live-my-turn .btn { width: 100%; }
-}
+.live-my-turn { grid-area: 1 / 2; }
 @media (max-height: 540px) {
   #turn-bar { padding-block: 4px; }
   .live-speaker { padding-block: 4px 6px; margin-bottom: 6px; }
@@ -1196,7 +1201,6 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   .live-speaker .lcard {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center;
   }
-  .live-speaker .lc-btns { grid-column: 1 / -1; }
 }
 
 .live-me {
@@ -1231,7 +1235,8 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   display: none; flex-direction: column; gap: 10px;
   background: linear-gradient(160deg, #18123cfa, #0f0b29fa);
   border-left: 1px solid var(--line);
-  padding: 14px; width: 340px; flex-shrink: 0; overflow: hidden;
+  padding: 14px; width: 340px; flex-shrink: 0; min-height: 0; overflow-y: auto;
+  touch-action: pan-y; overscroll-behavior-y: contain;
 }
 .live-shell.pc-mode { flex-direction: row; }
 .live-shell.pc-mode .live-notes { display: flex; }
@@ -1673,14 +1678,14 @@ body.app-phone .dc-top-controls { width: 100%; }
   to { transform: rotate(-3deg) scale(1); opacity: 1; }
 }
 
-#guess-dialog, #dc-vs-picker, #dc-correct-dialog {
+#guess-dialog, #dc-vs-picker {
   position: fixed; inset: 0; margin: auto;
   width: min(460px, calc(100% - 24px)); max-height: calc(100% - 24px);
   max-height: calc(100dvh - 24px); overflow-y: auto;
   padding: clamp(14px, 4vw, 24px); border: 1px solid var(--line-hi);
   border-radius: 20px; background: #19113b; color: var(--ink);
 }
-#guess-dialog::backdrop, #dc-vs-picker::backdrop, #dc-correct-dialog::backdrop { background: #050313d9; }
+#guess-dialog::backdrop, #dc-vs-picker::backdrop { background: #050313d9; }
 #dc-vs-options { display: grid; gap: 8px; max-height: min(250px, 45dvh); overflow-y: auto; }
 #dc-vs-options .btn { min-height: 42px; }
 .guess-heading { display: flex; align-items: center; gap: 10px; }
@@ -1694,6 +1699,25 @@ body.app-phone .dc-top-controls { width: 100%; }
 }
 
 @media (max-width: 760px) {
+  .live-body { display: flex; flex-direction: column; padding-top: 8px; }
+  .live-body > * { flex-shrink: 0; }
+  .live-stats { order: 1; margin: 12px 0 6px; }
+  .live-feed { order: 2; margin-bottom: 0; }
+  .live-grid { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .live-grid .lcard, .live-speaker .lcard { padding: 6px 8px; gap: 4px; border-radius: 14px; }
+  .lc-head { gap: 5px; min-width: 0; }
+  .lc-head .nick { font-size: 14px; }
+  .lc-head .lc-status, .lc-head .q-badge, .lc-meta { display: none; }
+  .lc-head .av, .live-speaker .lc-head .av { width: 28px; height: 28px; font-size: 17px; border-radius: 9px; }
+  .lc-author { font-size: 11px; }
+  .lc-score { flex-direction: row; align-items: baseline; gap: 3px; }
+  .lc-score .pscore { font-size: 15px; }
+  .live-grid .lc-word, .live-speaker .lc-word { min-height: 32px; padding: 4px 6px; font-size: 16px; }
+  .live-grid .lc-word.wait, .live-speaker .lc-word.wait { font-size: 12px; }
+  #scr-live .live-me { padding-block: 5px calc(6px + var(--safe-b)); }
+  .live-me-in { gap: 5px; }
+  #scr-live .me-btns { gap: 6px; }
+  #scr-live .me-btns .btn { min-height: 42px; padding: 6px; font-size: 14px; }
   .dc-stage { padding: 18px 12px 26px; }
   .dc-grid { gap: 28px 12px; margin: 0; }
   .dc-tile { width: 100%; max-width: 460px; min-width: 0; }
@@ -1879,7 +1903,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
         <div class="logo-row">
           <div class="logo-badge" aria-hidden="true">📱</div>
           <h1><span class="h-main">CZÓŁKO</span><span class="h-io">.IO</span></h1>
-          <span id="ver-pill" class="ver-pill">1.2.2</span>
+          <span id="ver-pill" class="ver-pill">1.2.3</span>
         </div>
         <p class="hero-tag">Imprezowa gra dla całej ekipy. <b>Wszyscy widzą Twoje hasło — oprócz Ciebie.</b></p>
         <div class="feat-row">
@@ -1968,7 +1992,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <p id="enter-status" class="dim" role="status" style="text-align:center;font-size:13px"></p>
       <button id="enter-cancel" class="btn btn-dark btn-xs" data-act="cancelEnter"><i class="fa-solid fa-xmark"></i> Anuluj łączenie</button>
     </div>
-    <p class="start-foot">CZÓŁKO 1.2.2 • działa w przeglądarce — wystarczy kod pokoju</p>
+    <p class="start-foot">CZÓŁKO 1.2.3 • działa w przeglądarce — wystarczy kod pokoju</p>
   </div>
 </section>
 
@@ -1995,7 +2019,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
             <span class="row" style="gap:6px">
               <span class="dim" style="font-size:11px;font-weight:800">KOD</span>
               <b id="hdr-code">-----</b>
-              <span id="hdr-sec" class="chip lime" style="font-size:9px;padding:1px 6px">1.2.2</span>
+              <span id="hdr-sec" class="chip lime" style="font-size:9px;padding:1px 6px">1.2.3</span>
               <i class="fa-solid fa-qrcode dim" style="font-size:12px"></i>
             </span>
             <span class="row" style="gap:6px;font-size:12px;font-weight:700">
@@ -2091,10 +2115,6 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
               </button>
               <button class="switch js-sw-confirm" data-act="liveSetting" data-k="liveConfirmTurn" id="sw-liveConfirm">
                 <span>✋ Wymagaj potwierdzenia przed następnym</span>
-                <span class="tg"></span>
-              </button>
-              <button class="switch js-sw-peer" data-act="liveSetting" data-k="peerJudge" id="sw-livePeer">
-                <span>✅ Ekipa może zaliczać karty innych</span>
                 <span class="tg"></span>
               </button>
             </div>
@@ -2248,7 +2268,6 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
         <div class="grid2">
           <button class="switch" data-act="rule" data-k="noOwn" id="sw-noOwn"><span>Nie losuj graczom ich własnych haseł</span><span class="tg"></span></button>
           <button class="switch" data-act="rule" data-k="passMinus" id="sw-passMinus"><span>PASS odejmuje 1 punkt</span><span class="tg"></span></button>
-          <button class="switch" data-act="rule" data-k="peerJudge" id="sw-peerJudge"><span>Ekipa może zaliczać karty innych graczy</span><span class="tg"></span></button>
           <button class="switch" data-act="lock" id="sw-lock"><span>🔒 Zablokuj pokój (nowi nie wejdą)</span><span class="tg"></span></button>
         </div>
 
@@ -2312,13 +2331,11 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
           <h2 id="live-speaker-title">🎤 TERAZ MÓWI</h2>
           <div id="live-speaker-card"></div>
           <div id="live-my-turn" class="live-my-turn hidden">
-            <div><h2>🎤 TWOJA TURA!</h2><p>Zadawaj pytania ekipie</p></div>
-            <button type="button" class="btn btn-amber" data-act="nextTurn" id="live-next-turn">Skończyłem → Następny</button>
+            <button type="button" class="btn btn-amber btn-xs" data-act="nextTurn" id="live-next-turn">Następny</button>
           </div>
         </section>
         <div id="live-stats" class="live-stats"></div>
         <div id="live-feed" class="live-feed" aria-live="polite"></div>
-        <p class="live-hint">👇 Widzisz hasła pozostałych graczy — swoje masz ukryte! Gdy ekipa powie, że zgadłeś, kliknij <b>SIADŁO</b>.</p>
         <div id="live-grid" class="live-grid"></div>
       </div>
 
@@ -2338,9 +2355,8 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
           </div>
 
           <div class="me-btns">
-            <button id="me-pass" class="btn btn-no" data-act="mine" data-r="pass">👎 PASS</button>
-            <button id="me-ok" class="btn btn-go" data-act="mine" data-r="ok">🔥 SIADŁO!</button>
-            <button type="button" class="btn btn-pri" data-act="guessStart" disabled>🎯 Zgaduję!</button>
+            <button id="me-pass" data-confirm-label="Na pewno PASS?" class="btn btn-no" data-act="mine" data-r="pass">👎 PASS</button>
+            <button id="me-ok" data-confirm-label="Potwierdź SIADŁO!" class="btn btn-go" data-act="mine" data-r="ok">🔥 SIADŁO!</button>
           </div>
         </div>
       </div>
@@ -2391,8 +2407,8 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <span id="dc-round" class="dc-round">runda 1</span>
       <button class="btn btn-no btn-xs" data-act="exitLive">Do lobby</button>
       <button class="btn btn-ghost btn-xs" data-act="quickAdd">+ Dodaj hasło</button>
-      <button id="dc-shuffle-words" class="btn btn-ghost btn-xs" data-act="dcShuffleWords" disabled>Przetasuj hasła</button>
-      <button id="dc-shuffle-order" class="btn btn-ghost btn-xs hidden" data-act="dcReshuffleOrder">Przetasuj kolejkę</button>
+      <button id="dc-shuffle-words" data-confirm-label="Potwierdź hasła" class="btn btn-ghost btn-xs" data-act="dcShuffleWords" disabled>Przetasuj hasła</button>
+      <button id="dc-shuffle-order" data-confirm-label="Potwierdź kolejkę" class="btn btn-ghost btn-xs hidden" data-act="dcReshuffleOrder">Przetasuj kolejkę</button>
       <button id="dc-end" class="btn btn-amber btn-xs hidden" data-act="endLive" title="Zakończ rundę i pokaż Podium" aria-label="Zakończ rundę"><i class="fa-solid fa-flag-checkered"></i></button>
     </div>
 
@@ -2409,8 +2425,8 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
         <button id="dc-f2f" class="btn btn-ghost btn-sm dc-action" data-act="dcVsPick" disabled>F2F (VS)</button>
       </span>
       <button id="dc-guess" class="btn btn-pri btn-sm dc-guess-action" data-act="guessStart" disabled>Zgaduję!</button>
-      <button id="dc-correct" class="btn btn-go btn-sm dc-action dc-guess-action" data-act="dcCorrect" disabled>Zgadł! (+1)</button>
-      <button id="dc-next" class="btn btn-amber btn-sm" data-act="nextTurn" disabled>Następny</button>
+      <button id="dc-correct" data-confirm-label="Potwierdź +1?" class="btn btn-go btn-sm dc-action dc-guess-action" data-act="dcCorrect" disabled>Zgadł! (+1)</button>
+      <button id="dc-next" data-confirm-label="Na pewno?" class="btn btn-amber btn-sm" data-act="nextTurn" disabled>Następny</button>
     </div>
   </div>
 
@@ -2455,17 +2471,6 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
   </div>
 </dialog>
 
-<dialog id="dc-correct-dialog" aria-labelledby="dc-correct-title">
-  <div class="stack">
-    <h2 id="dc-correct-title">Poprawna odpowiedź?</h2>
-    <p id="dc-correct-text"></p>
-    <form method="dialog" class="row">
-      <button class="btn btn-ghost grow">Anuluj</button>
-      <button type="button" class="btn btn-go grow dc-action" data-act="dcConfirmCorrect">Zgadł!</button>
-    </form>
-  </div>
-</dialog>
-
 <dialog id="guess-dialog" aria-labelledby="guess-title">
   <div class="stack">
     <div class="guess-heading">
@@ -2478,7 +2483,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <button type="button" class="btn btn-go" data-act="guessVote" data-vote="ok" aria-pressed="false">✅ Zgadł!</button>
       <button type="button" class="btn btn-no" data-act="guessVote" data-vote="no" aria-pressed="false">❌ Nie zgadł</button>
     </div>
-    <button type="button" id="dc-guess-confirm" class="btn btn-go dc-action hidden" data-act="dcHostConfirm">Zgadł! (+1 pkt)</button>
+    <button type="button" id="dc-guess-confirm" data-confirm-label="Potwierdź +1?" class="btn btn-go dc-action hidden" data-act="dcHostConfirm">Zgadł! (+1 pkt)</button>
     <button type="button" id="guess-cancel" class="btn btn-ghost hidden" data-act="guessCancel">Anuluj</button>
   </div>
 </dialog>
@@ -2529,11 +2534,11 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 <script>
 'use strict';
 /* ============================================================================
-   CZÓŁKO 1.2.2 — SILNIK GRY, BEZPIECZEŃSTWO I SYNCHRONIZACJA
+   CZÓŁKO 1.2.3 — SILNIK GRY, BEZPIECZEŃSTWO I SYNCHRONIZACJA
    Wydanie 1.1: nowa oprawa, system animacji, sound design (Web Audio),
    podium, kanał wydarzeń. Protokół sieciowy bez zmian (zgodny z 1.0.2).
    ============================================================================ */
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.2.3';
 const APP_NAME = `CZÓŁKO ${APP_VERSION}`;
 // UWAGA: identyfikatory protokołu celowo bez zmian — zgodność pokoi i stanu z 1.0.2.
 const APP_ID = 'czolko_1_0_2';
@@ -4156,7 +4161,7 @@ function newState(code) {
     closed: false,
     locked: false,
     vip: { enabled: false, list: [] },
-    rules: { noOwn: true, passMinus: true, peerJudge: true, liveRandomOrder: true, liveConfirmTurn: false },
+    rules: { noOwn: true, passMinus: true, liveRandomOrder: true, liveConfirmTurn: false },
     players: {},
     words: [],
     used: [],
@@ -4370,7 +4375,7 @@ function startAsHost(s, isFreshRoom = false) {
   S.closed = false;
   S.kicked = S.kicked || [];
   S.vip = S.vip || { enabled: false, list: [] };
-  S.rules = Object.assign({ noOwn: true, passMinus: true, peerJudge: true, liveRandomOrder: false, liveConfirmTurn: false }, S.rules || {});
+  S.rules = Object.assign({ noOwn: true, passMinus: true, liveRandomOrder: false, liveConfirmTurn: false }, S.rules || {});
   S.live = Object.assign(emptyLiveState(), S.live || {});
   S.live.settings = Object.assign({ randomOrder: false, confirmTurn: false }, S.live.settings || {});
   if (!Array.isArray(S.live.order)) S.live.order = [];
@@ -4449,6 +4454,7 @@ function finishJoin() {
   net.loop = setInterval(loopTick, 1000);
   $('#scr-start').classList.add('hidden');
   $('#scr-room').classList.remove('hidden');
+  $('#scr-room').scrollTop = 0;
   ui.tab = 'lobby';
   sfx('join');
   toast(`Pokój ${net.code} gotowy! ${net.amHost ? 'Jesteś Hostem 👑' : ''}`, 'ok');
@@ -4505,6 +4511,7 @@ function resetLocal() {
   closeModal();
   $('#scr-room').classList.add('hidden');
   $('#scr-start').classList.remove('hidden');
+  refreshActionConfirmation();
   renderStart();
 }
 
@@ -5057,16 +5064,15 @@ function hostApply(m) {
       break;
     }
     case 'res': {
-      const tp = S.players[m.target];
-      if (!p || !tp || tp.mode !== 'live' || !tp.wid || tp.wid !== m.wid) return;
+      if (!S.live.on || m.from !== m.target || !p?.on || p.mode !== 'live' ||
+          !p.wid || p.wid !== m.wid || (m.r !== 'ok' && m.r !== 'pass')) return;
       if (S.live.variant === 'discord' && (m.r !== 'pass' || S.live.discordSuccess)) return;
-      if (S.live.guessing?.pid === tp.id) return;
-      if (m.target !== m.from && m.from !== S.hostId && !S.rules.peerJudge) return;
-      const w = wordById(tp.wid);
+      if (S.live.guessing?.pid === p.id) return;
+      const w = wordById(p.wid);
       if (!w) return;
-      record(tp, w, m.r === 'ok' ? 'ok' : 'pass', 'live', p.nick);
-      tp.wid = null;
-      drawFor(tp);
+      record(p, w, m.r, 'live', p.nick);
+      p.wid = null;
+      drawFor(p);
       break;
     }
     case 'guessStart': {
@@ -5673,7 +5679,6 @@ function renderLobby() {
   const host = S.players[S.hostId];
   const liveOrderOn = S.live.on ? !!(S.live.settings && S.live.settings.randomOrder) : !!S.rules.liveRandomOrder;
   const liveConfirmOn = S.live.on ? !!(S.live.settings && S.live.settings.confirmTurn) : !!S.rules.liveConfirmTurn;
-  const livePeerOn = !!S.rules.peerJudge;
   const canEditLiveCfg = net.amHost && !S.live.on;
 
   document.querySelectorAll('.js-sw-order').forEach(el => {
@@ -5684,11 +5689,6 @@ function renderLobby() {
     el.classList.toggle('on', liveConfirmOn);
     el.disabled = !canEditLiveCfg;
   });
-  document.querySelectorAll('.js-sw-peer').forEach(el => {
-    el.classList.toggle('on', livePeerOn);
-    el.disabled = !net.amHost;
-  });
-
   const cfgWhoText = S.live.on
     ? 'Aktywne w tej rundzie'
     : (net.amHost ? 'Ty ustawiasz 👑' : `Ustala Host: ${host ? host.nick : '?'}`);
@@ -5880,7 +5880,6 @@ function renderAdmin() {
   const sw = (id, on) => { const b = $(id); b.classList.toggle('on', !!on); b.disabled = !net.amHost; };
   sw('#sw-noOwn', S.rules.noOwn);
   sw('#sw-passMinus', S.rules.passMinus);
-  sw('#sw-peerJudge', S.rules.peerJudge);
   sw('#sw-lock', S.locked);
 
   $('#rules-who').textContent = net.amHost ? 'Ty jesteś Hostem 👑' : `Host: ${host ? host.nick : '?'}`;
@@ -6310,7 +6309,6 @@ function dcStopAllMedia(broadcast = true) {
   dc.draw = null;
   dcRenderSuccess(null);
   $('#dc-vs-picker')?.close();
-  $('#dc-correct-dialog').close();
   const grid = $('#dc-grid');
   if (grid) dcApplyLayout(grid, null, false);
   dcStopCam(broadcast);
@@ -6539,11 +6537,6 @@ function renderDiscord(inGame) {
   const currentDraw = isDiscordRound && !success && !live.guessing && draw && draw.winnerId === activeTurnId &&
     draw.hostEpoch === S.hostEpoch && draw.ids.length > 1 ? draw : null;
   const drawing = dcSyncDraw(currentDraw, now);
-  const confirmation = $('#dc-correct-dialog');
-  if (confirmation.open && (success || drawing || live.guessing || confirmation.dataset.target !== activeTurnId ||
-      confirmation.dataset.wid !== activePlayer?.wid || Number(confirmation.dataset.round) !== live.started)) {
-    confirmation.close();
-  }
   const vsStarter = drawing ? null : discordVsStarter(S, pid);
   if ($('#dc-vs-picker').open) dcSyncVsPicker(vsStarter);
   const spotlightId = isDiscordRound && !success && !drawing ? activeTurnId : null;
@@ -6707,13 +6700,16 @@ function renderDiscord(inGame) {
   dcPaintDraw(grid, drawing ? currentDraw : null, vs?.p1 || activeTurnId);
   dcApplyLayout(grid, spotlightId, wasActive, vs);
   dcRenderSuccess(success, now);
+  refreshActionConfirmation();
   if (dc.camOn && dc.localCamStream) dcConnectPeersForMyCam();
 }
 
 function orderUpcomingLivePlayers(players, orderIds, turnIndex) {
-  const upcoming = orderIds.slice(turnIndex + 1).concat(orderIds.slice(0, turnIndex + 1));
+  const activeId = orderIds[turnIndex];
+  const upcoming = orderIds.slice(turnIndex + 1).concat(orderIds.slice(0, turnIndex));
   const positions = new Map(upcoming.map((id, i) => [id, i]));
   const priority = player => {
+    if (player.id === activeId) return -1;
     const position = positions.get(player.id);
     if (position === undefined) return upcoming.length * 2;
     return position + (player.on ? 0 : upcoming.length);
@@ -6814,6 +6810,7 @@ function renderLive() {
     net.liveGhosts = {};
     devPicker.classList.add('hidden');
     if (!wasHidden) keepAwake(false);
+    refreshActionConfirmation();
     return;
   }
   if (wasHidden) keepAwake(true);
@@ -6851,10 +6848,11 @@ function renderLive() {
   const turnBar = $('#turn-bar');
   const orderOn = !!(S.live.settings && S.live.settings.randomOrder);
   const confirmOn = !!(S.live.settings && S.live.settings.confirmTurn);
-  const orderIds = (S.live.order || []).filter(id => S.players[id] && S.players[id].mode === 'live');
+  const orderIds = S.live.order || [];
   const safeTurnIdx = orderIds.length ? (S.live.turnIdx % orderIds.length + orderIds.length) % orderIds.length : 0;
-  const activeTurnId = orderOn && orderIds.length ? orderIds[safeTurnIdx] : null;
-  const activeTurnPlayer = activeTurnId ? S.players[activeTurnId] : null;
+  const queuedPlayer = S.players[orderIds[safeTurnIdx]];
+  const activeTurnPlayer = orderOn && queuedPlayer?.mode === 'live' ? queuedPlayer : null;
+  const activeTurnId = activeTurnPlayer?.id || null;
   const isMyTurn = activeTurnId === pid;
 
   if (orderOn && activeTurnId && activeTurnId !== net.lastTurnId) {
@@ -6885,8 +6883,9 @@ function renderLive() {
          </div>`
       : '';
 
-    const pills = orderIds.map((id, idx) => {
+    const pills = orderIds.flatMap((id, idx) => {
       const pl = S.players[id];
+      if (pl?.mode !== 'live') return [];
       const actCls = id === activeTurnId ? 'active' : '';
       const offCls = pl && pl.on ? '' : 'off';
       return `<span class="q-pill ${actCls} ${offCls}"><span class="qn">${idx + 1}</span><span>${esc(pl ? pl.av : '😎')}</span><span>${esc(pl ? pl.nick : '?')}${id === pid ? ' (Ty)' : ''}</span></span>`;
@@ -6899,7 +6898,6 @@ function renderLive() {
   }
 
   const others = inGame.filter(p => p.id !== pid);
-  const canJudgeOthers = net.amHost || !!S.rules.peerJudge;
 
   /* 1.1 — panel stanu rundy (gracze / siadło / czas / lider) */
   const started = S.live.started || now;
@@ -6946,19 +6944,20 @@ function renderLive() {
       <div class="lc-word wait">👋 opuszcza grę</div>`
   }));
 
-  const orderedOthers = activeTurnId ? orderUpcomingLivePlayers(others, orderIds, safeTurnIdx) : others;
+  const orderedPlayers = activeTurnId ? orderUpcomingLivePlayers(inGame, orderIds, safeTurnIdx) : others;
   const cards = [];
   let speakerCard;
-  orderedOthers.forEach((p, i) => {
-    const w = wordById(p.wid);
-    const fresh = net.prevWid[p.id] !== undefined && net.prevWid[p.id] !== p.wid && p.wid;
-    const pend = net.pend[p.id] && net.pend[p.id].wid === p.wid;
+  orderedPlayers.forEach((p, i) => {
+    const isMe = p.id === pid;
+    if (isMe && !isMyTurn) return;
+    const w = isMe ? null : wordById(p.wid);
+    const author = w ? (w.by === pid ? 'Ciebie' : w.byN) : '';
+    const fresh = !isMe && net.prevWid[p.id] !== undefined && net.prevWid[p.id] !== p.wid && p.wid;
     const qPos = orderOn ? orderIds.indexOf(p.id) : -1;
     const onTurn = p.id === activeTurnId;
     const flash = net.cardFlash[p.id] && now < net.cardFlash[p.id].until ? (net.cardFlash[p.id].r === 'ok' ? 'flash-ok-card' : 'flash-no-card') : '';
     const enterCls = entering.has(p.id) ? 'lc-enter' : '';
     const delay = !onTurn && entering.has(p.id) && firstPaint ? `${Math.min(i, 8) * 55 / 1000}s` : '';
-    const roundD = p.score - (base[p.id] ?? 0);
     const card = {
       key: `player:${p.id}`,
       avatar: p,
@@ -6968,21 +6967,15 @@ function renderLive() {
       <div class="lc-head">
         <span class="av" data-card-avatar></span>
         <div class="grow" style="min-width:0">
-          <div class="nick"><span class="pname-txt">${esc(p.nick)}</span>${hostBadgeHTML(p)}</div>
-          <small>${net.liveLeader === p.id ? '🏆 Lider • ' : ''}${onTurn ? '🎤 Tura • ' : ''}${p.on ? 'online' : 'offline'}</small>
+          <div class="nick"><span class="pname-txt">${esc(p.nick)}${isMe ? ' (Ty)' : ''}</span>${hostBadgeHTML(p)}</div>
+          <small class="lc-status">${net.liveLeader === p.id ? '🏆 Lider • ' : ''}${p.on ? 'online' : 'offline'}</small>
         </div>
         ${qPos >= 0 ? `<span class="q-badge" title="Numer w kolejce">#${qPos + 1}</span>` : ''}
-        <div class="lc-score">${scoreHTML(p)}<small>${roundD > 0 ? '+' + roundD + ' w rundzie' : 'pkt'}</small></div>
+        <div class="lc-score">${scoreHTML(p)}<small>pkt</small></div>
+        ${author ? `<span class="lc-author" title="Od: ${esc(author)}">od: <b>${esc(author)}</b></span>` : ''}
       </div>
-      <div class="lc-word ${w ? '' : 'wait'}">${w ? esc(w.t) : '⏳ Czeka na hasło… dorzućcie hasła ➕'}</div>
-      ${w ? `<div class="lc-meta">
-        <span class="chip">${esc(w.c)}</span>
-        <span>✍️ od: <b style="color:#fff">${esc(w.by === pid ? 'Ciebie' : w.byN)}</b></span>
-      </div>` : ''}
-      ${w && canJudgeOthers ? `<div class="lc-btns">
-        <button class="mini no" data-act="judge" data-id="${esc(p.id)}" data-w="${esc(w.id)}" data-r="pass" ${pend ? 'disabled' : ''}>👎 pas</button>
-        <button class="mini ok" data-act="judge" data-id="${esc(p.id)}" data-w="${esc(w.id)}" data-r="ok" ${pend ? 'disabled' : ''}>✓ zgadł(a)</button>
-      </div>` : ''}`
+      <div class="lc-word ${w || (isMe && p.wid) ? '' : 'wait'}">${isMe && p.wid ? '??? / Twoje hasło' : (w ? esc(w.t) : 'Czeka na hasło…')}</div>
+      ${w ? `<div class="lc-meta"><span class="chip">${esc(w.c)}</span></div>` : ''}`
     };
     if (onTurn) speakerCard = card;
     else cards.push(card);
@@ -7009,6 +7002,7 @@ function renderLive() {
   renderPlayerCards(grid, cards.concat(ghosts));
   $('#live-speaker').classList.toggle('hidden', !speakerCard && !isMyTurn);
   $('#live-speaker-title').classList.toggle('hidden', !speakerCard);
+  $('#live-speaker-title').textContent = isMyTurn ? '🎤 Teraz mówi · Ty' : '🎤 Teraz mówi';
   $('#live-my-turn').classList.toggle('hidden', !isMyTurn);
   $('#live-next-turn').classList.toggle('btn-go', confirmOn);
   $('#live-next-turn').classList.toggle('btn-amber', !confirmOn);
@@ -7044,7 +7038,8 @@ function renderLive() {
     lastEl.classList.add('hidden');
   }
 
-  $('#me-ok').disabled = $('#me-pass').disabled = !me.wid || pendMe;
+  $('#me-ok').disabled = $('#me-pass').disabled = !me.on || !me.wid || pendMe || S.live.guessing?.pid === pid;
+  refreshActionConfirmation();
 
   updateHTML($('#note-hist'), net.mySessionHist.length
     ? net.mySessionHist.map(h => `
@@ -7696,6 +7691,54 @@ function copyTextFallback(t) {
   } catch { return false; }
 }
 
+const ACTION_CONFIRM_MS = 3000;
+const actionConfirmation = { key: null, exp: 0 };
+const normalActionLabels = new WeakMap();
+let actionConfirmationTimer = null;
+
+function stepActionConfirmation(state, key, now) {
+  const confirmed = key !== null && state.key === key && now < state.exp;
+  state.key = confirmed ? null : key;
+  state.exp = state.key === null ? 0 : now + ACTION_CONFIRM_MS;
+  return confirmed;
+}
+
+function actionConfirmationKey(button) {
+  if (!button?.dataset.confirmLabel || button.disabled || !S?.live?.on || net.leaving ||
+      button.closest('.hidden, dialog:not([open])')) return null;
+  const live = S.live;
+  const context = [S.gen, live.started, S.hostId, pid, button.id];
+  if (button.dataset.act === 'mine') {
+    context.push(S.players[pid]?.wid);
+  } else if (button.dataset.act === 'dcCorrect') {
+    const target = discordActiveGuesser(S);
+    context.push(target?.id, target?.wid);
+  } else if (button.dataset.act === 'dcHostConfirm') {
+    context.push(live.guessing?.startedAt);
+  } else if (button.dataset.act === 'nextTurn') {
+    context.push(live.order[live.turnIdx]);
+  }
+  return JSON.stringify(context);
+}
+
+function refreshActionConfirmation() {
+  clearTimeout(actionConfirmationTimer);
+  actionConfirmationTimer = null;
+  const now = Date.now();
+  if (now >= actionConfirmation.exp) stepActionConfirmation(actionConfirmation, null, now);
+  let armed = false;
+  for (const button of document.querySelectorAll('button[data-confirm-label]')) {
+    if (!normalActionLabels.has(button)) normalActionLabels.set(button, button.textContent);
+    const confirming = actionConfirmation.key !== null && actionConfirmation.key === actionConfirmationKey(button);
+    const label = confirming ? button.dataset.confirmLabel : normalActionLabels.get(button);
+    button.classList.toggle('is-confirming', confirming);
+    if (button.textContent !== label) button.textContent = label;
+    if (confirming) armed = true;
+  }
+  if (armed) actionConfirmationTimer = setTimeout(refreshActionConfirmation, actionConfirmation.exp - now);
+  else stepActionConfirmation(actionConfirmation, null, now);
+}
+
 const A = {
   pickFile() { $('#av-file').click(); },
   pickAv(b) {
@@ -7753,7 +7796,7 @@ const A = {
       clearTimeout(v._vt);
       v._vt = setTimeout(() => v.classList.remove('view-in'), 900);
     }
-    window.scrollTo({ top: 0, behavior: RM.matches ? 'auto' : 'smooth' });
+    $('#scr-room').scrollTo({ top: 0, behavior: RM.matches ? 'auto' : 'smooth' });
   },
   appView(b) {
     const v = b.dataset.v === 'phone' ? 'phone' : 'pc';
@@ -7947,11 +7990,6 @@ const A = {
   liveSetting(b) {
     if (!hostOnly()) return;
     const k = b.dataset.k;
-    if (k === 'peerJudge') {
-      S.rules.peerJudge = !S.rules.peerJudge;
-      hostPublish();
-      return;
-    }
     if (S.live.on) { toast('Kolejkę zmienisz przed startem następnej sesji.', 'warn'); return; }
     if (k === 'liveRandomOrder') {
       S.rules.liveRandomOrder = !S.rules.liveRandomOrder;
@@ -7999,21 +8037,7 @@ const A = {
     if (!S || !dc.active || S.live.variant !== 'discord' || S.live.guessing || S.live.discordSuccess) return;
     const target = discordActiveGuesser(S);
     if (!target?.wid || (!net.amHost && target.id === pid)) return;
-    const dialog = $('#dc-correct-dialog');
-    dialog.dataset.target = target.id;
-    dialog.dataset.wid = target.wid;
-    dialog.dataset.round = String(S.live.started);
-    $('#dc-correct-text').textContent = net.amHost
-      ? `Przyznać +1 pkt za poprawną odpowiedź gracza ${target.nick}?`
-      : `Oddać głos za poprawną odpowiedzią gracza ${target.nick}?`;
-    dialog.showModal();
-  },
-  dcConfirmCorrect() {
-    const dialog = $('#dc-correct-dialog');
-    if (!dialog.open) return;
-    const { target, wid, round } = dialog.dataset;
-    dialog.close();
-    act('dcCorrect', { target, wid, round: Number(round) });
+    act('dcCorrect', { target: target.id, wid: target.wid, round: S.live.started });
   },
   dcHostConfirm() {
     const guessing = S?.live.guessing;
@@ -8086,14 +8110,6 @@ const A = {
   guessCancel() {
     const guessing = S?.live.guessing;
     if (guessing) act('guessCancel', { startedAt: guessing.startedAt });
-  },
-  judge(b) {
-    const id = b.dataset.id, w = b.dataset.w;
-    if (net.pend[id] && net.pend[id].wid === w) return;
-    net.pend[id] = { wid: w, at: Date.now() };
-    act('res', { target: id, wid: w, r: b.dataset.r });
-    sfx(b.dataset.r === 'ok' ? 'ok' : 'pass');
-    renderLive();
   },
   quickAdd() {
     modal(`<h3>➕ Dorzuć hasło</h3><p>Hasło trafi od razu do wspólnego worka pokoju.</p>
@@ -8276,8 +8292,27 @@ const A = {
 };
 
 document.addEventListener('click', e => {
+  if (actionConfirmation.key === null) return;
+  const button = e.target.closest('button[data-confirm-label]');
+  if (actionConfirmationKey(button) !== actionConfirmation.key) {
+    stepActionConfirmation(actionConfirmation, null, Date.now());
+    refreshActionConfirmation();
+  }
+}, true);
+
+document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
+  if (b.dataset.confirmLabel) {
+    e.preventDefault();
+    const key = actionConfirmationKey(b);
+    const confirmed = stepActionConfirmation(actionConfirmation, key, Date.now());
+    refreshActionConfirmation();
+    if (!confirmed) {
+      if (key !== null) haptic(12);
+      return;
+    }
+  }
   const f = A[b.dataset.act];
   if (f) { e.preventDefault(); f(b); }
 });
@@ -8288,8 +8323,8 @@ $('#guess-dialog').addEventListener('cancel', e => {
 });
 
 /* 1.1 — mikrointerakcje: fala (ripple) + dźwięk kliknięcia, jeden delegowany listener */
-const CLICKABLE = '.btn, .tabs button, .seg button, .lobby-cat-btn, .switch, .mini, .cats button, .av-grid button, .code-chip, .note-tags button, .witem .x, .view-sw button, .mobile-dock button, .react-btn, .wfilters button';
-const OWN_SOUND = '[data-act="mine"], [data-act="fhRes"], [data-act="judge"], [data-act="sound"], [data-act="fhGo"], [data-act="fhAgain"], [data-act="startLive"], [data-act="startDiscord"], [data-act="react"]';
+const CLICKABLE = '.btn, .tabs button, .seg button, .lobby-cat-btn, .switch, .cats button, .av-grid button, .code-chip, .note-tags button, .witem .x, .view-sw button, .mobile-dock button, .react-btn, .wfilters button';
+const OWN_SOUND = '[data-act="mine"], [data-act="fhRes"], [data-act="sound"], [data-act="fhGo"], [data-act="fhAgain"], [data-act="startLive"], [data-act="startDiscord"], [data-act="react"]';
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest(CLICKABLE);
   if (!b || b.disabled) return;
