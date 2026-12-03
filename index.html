@@ -3264,14 +3264,23 @@ async function keepAwake(on) {
 }
 
 /* ---------- PROFIL I TOŻSAMOŚĆ GRACZA ---------- */
-let pid = null;
-let myToken = null;
-try {
-  pid = sessionStorage.getItem('cz10_pid');
-  myToken = sessionStorage.getItem('cz10_tok');
-} catch {}
-if (!pid) { pid = rid('p'); try { sessionStorage.setItem('cz10_pid', pid); } catch {} }
-if (!myToken) { myToken = rid('t'); try { sessionStorage.setItem('cz10_tok', myToken); } catch {} }
+function readPlayerIdentity(key) {
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) return saved;
+  } catch {}
+  try { return sessionStorage.getItem(key); } catch { return null; }
+}
+
+function savePlayerIdentity(key, value) {
+  try { localStorage.setItem(key, value); return; } catch {}
+  try { sessionStorage.setItem(key, value); } catch {}
+}
+
+let pid = readPlayerIdentity('cz10_pid') || readValidSession(6 * 3600e3)?.pid || rid('p');
+const myToken = readPlayerIdentity('cz10_tok') || rid('t');
+savePlayerIdentity('cz10_pid', pid);
+savePlayerIdentity('cz10_tok', myToken);
 
 const profile = { nick: '', av: '😎', img: null, hasImg: false };
 let avatarRevision = 0;
@@ -3361,7 +3370,7 @@ async function restoreProfileAvatar() {
   profile.hasImg = false;
   if (saved.img || saved.hasImg) saveProfile();
 }
-function setPid(id) { pid = id; try { sessionStorage.setItem('cz10_pid', pid); } catch {} }
+function setPid(id) { pid = id; savePlayerIdentity('cz10_pid', pid); }
 
 function saveSession(code) {
   const v = validateRoomCode(code);
@@ -3371,7 +3380,7 @@ function saveSession(code) {
 
 function readValidSession(maxAgeMs) {
   const ses = store.get('cz10_session', null);
-  if (!ses || !ses.code || !ses.pid) return null;
+  if (!ses || !ses.code || typeof ses.pid !== 'string' || !ses.pid) return null;
   const v = validateRoomCode(ses.code);
   if (!v.ok) {
     store.del('cz10_session');
@@ -3395,6 +3404,7 @@ const net = {
   busy: false,
   connected: false,
   connAt: 0,
+  reconnectRequestedAt: 0,
   peek: null,
   peekLive: null,
   peekWaiters: [],
@@ -3411,7 +3421,7 @@ const net = {
   pubTimer: null,
   lastJoinSent: 0,
   lastExitSent: 0,
-  liveExitPendingUntil: 0,
+  liveExitPending: false,
   avatars: {},
   avatarParts: new Map(),
   pend: {},
@@ -3523,11 +3533,14 @@ function attachMqtt(c, code) {
   net.denied = null;
 
   c.on('message', (topic, buf, packet) => {
+    if (net.client !== c) return;
     handleIncoming(topic.slice(net.base.length + 1), buf.toString(), !!packet.retain);
   });
   c.on('connect', () => {
+    if (net.client !== c) return;
     net.connected = true;
     net.connAt = Date.now();
+    net.reconnectRequestedAt = 0;
     scheduleRender();
     if (net.joined && !net.leaving) {
       if (!net.amHost) {
@@ -3535,13 +3548,19 @@ function attachMqtt(c, code) {
         sendJoin();
       } else {
         setTimeout(() => {
-          if (net.joined && net.amHost && !net.leaving) hostPublish();
+          if (net.client === c && net.connected && net.joined && net.amHost && !net.leaving) hostPublish();
         }, 650);
       }
+      retryLiveExit();
       if (profile.img) publishAvatar();
     }
   });
-  const off = () => { if (net.connected) { net.connected = false; scheduleRender(); } };
+  const off = () => {
+    if (net.client === c && net.connected) {
+      net.connected = false;
+      scheduleRender();
+    }
+  };
   c.on('offline', off);
   c.on('close', off);
   c.on('error', () => {});
@@ -3581,6 +3600,7 @@ function dropNet() {
   if (net.bc) { try { net.bc.close(); } catch {} net.bc = null; }
   net.transport = 'none';
   net.connected = false;
+  net.reconnectRequestedAt = 0;
   if (c) {
     try {
       c.removeAllListeners('message');
@@ -3826,6 +3846,7 @@ async function onState(s, retained, senderPk) {
     if (s.players[pid] && !s.closed) {
       S = s;
       net.amHost = s.hostId === pid;
+      retryLiveExit();
       scheduleRender();
       return;
     }
@@ -3942,15 +3963,6 @@ function adopt(s) {
   S = s;
   trackRosterChanges(S);
 
-  if (S.players[pid] && S.players[pid].mode !== 'live') {
-    net.liveExitPendingUntil = 0;
-  } else if (Date.now() < net.liveExitPendingUntil && S.players[pid] && S.players[pid].mode === 'live') {
-    if (Date.now() - net.lastExitSent > 650) {
-      net.lastExitSent = Date.now();
-      act('exit');
-    }
-  }
-
   if (S.hostId === pid && !net.amHost) {
     becomeHost(true);
     return;
@@ -3969,13 +3981,13 @@ function adopt(s) {
     }
   }
   if (!S.players[pid] && Date.now() - net.lastJoinSent > 2000) sendJoin();
+  retryLiveExit();
   scheduleRender();
 }
 
 function becomeHost(fromTransfer = false) {
   if (!S || net.leaving) return;
   net.amHost = true;
-  net.liveExitPendingUntil = 0;
   const now = Date.now();
   for (const p of Object.values(S.players)) {
     if (p.on) net.lastSeen[p.id] = now;
@@ -4413,7 +4425,7 @@ function finishJoin() {
   net.lastRevealed = '';
   net.mySessionHist = [];
   net.liveNotifiedAt = S.live && S.live.on ? S.live.started : 0;
-  net.liveExitPendingUntil = 0;
+  net.liveExitPending = false;
   net.knownPlayers = {};
   net.newlyJoined = {};
   net.lastTurnId = null;
@@ -4474,7 +4486,7 @@ function resetLocal() {
   net.peek = null;
   net.peekLive = null;
   net.pubSeq = 0;
-  net.liveExitPendingUntil = 0;
+  net.liveExitPending = false;
   net.avatars = {};
   net.lastSeen = {};
   net.playerTokens = {};
@@ -4571,10 +4583,23 @@ function candidates() {
     .sort((a, b) => a.joined - b.joined || (a.id < b.id ? -1 : 1));
 }
 
+function retryLiveExit(now = Date.now()) {
+  if (!net.liveExitPending || !S || !net.joined || net.leaving) return;
+  if (S.players[pid]?.mode === 'lobby') {
+    net.liveExitPending = false;
+    return;
+  }
+  if (!(net.amHost || net.connected) || now - net.lastExitSent < 700) return;
+  net.lastExitSent = now;
+  act('exit');
+  if (S.players[pid]?.mode === 'lobby') net.liveExitPending = false;
+}
+
 function loopTick() {
   if (!net.joined || !S || net.leaving) return;
   net.tickN++;
   const now = Date.now();
+  retryLiveExit(now);
   for (const [k, v] of Object.entries(net.pend)) {
     if (now - v.at > 4000) delete net.pend[k];
   }
@@ -4966,7 +4991,6 @@ function hostApply(m) {
   if (m.from !== pid && !checkRateLimit(m.from)) return;
 
   const p = S.players[m.from];
-  if (m.from !== pid) net.lastSeen[m.from] = Date.now();
 
   if (m.t !== 'join' && m.from !== pid) {
     const expectedTok = net.playerTokens[m.from];
@@ -4974,6 +4998,7 @@ function hostApply(m) {
     if (!expectedTok && typeof m.tok === 'string' && m.tok.length >= 8) {
       net.playerTokens[m.from] = m.tok;
     }
+    net.lastSeen[m.from] = Date.now();
   }
 
   switch (m.t) {
@@ -4991,10 +5016,13 @@ function hostApply(m) {
         hostSendSignedControl('deny', m.from, 'Pokój wymaga nicku z listy VIP.');
         return;
       }
-      if (p && net.playerTokens[m.from] && m.tok && net.playerTokens[m.from] !== m.tok) {
+      const expectedTok = net.playerTokens[m.from];
+      const validTok = typeof m.tok === 'string' && m.tok.length >= 8;
+      if (p && expectedTok && m.tok !== expectedTok && (p.on || !validTok)) {
         return;
       }
-      if (typeof m.tok === 'string' && m.tok.length >= 8) net.playerTokens[m.from] = m.tok;
+      if (validTok) net.playerTokens[m.from] = m.tok;
+      if (m.from !== pid) net.lastSeen[m.from] = Date.now();
 
       if (p) {
         Object.assign(p, { nick: uniqNick(info.nick, m.from), av: info.av, img: info.img, on: true });
@@ -5141,7 +5169,7 @@ function hostApply(m) {
       break;
     }
     case 'exit':
-      if (!p) return;
+      if (!p || p.mode === 'lobby') return;
       freeWord(p);
       removeFromTurnOrder(p.id);
       p.mode = 'lobby';
@@ -5252,7 +5280,6 @@ function hostStartLive(variant = 'live') {
     };
   }
   net.liveNotifiedAt = S.live.started;
-  net.liveExitPendingUntil = 0;
   net.lastTurnId = null;
   ui.discordView = modeVariant === 'discord';
   ui.discordVariantSyncAt = S.live.started;
@@ -5643,7 +5670,7 @@ function renderLobby() {
   const list = players();
   const online = list.filter(p => p.on).length;
   const now = Date.now();
-  const meInLive = Boolean(me && me.mode === 'live' && now >= net.liveExitPendingUntil);
+  const meInLive = Boolean(me && me.mode === 'live' && !net.liveExitPending);
   const isDcActive = S.live.on && S.live.variant === 'discord';
   const panelState = computeLobbyModePanelState(ui.lobbyCat, S.live);
   $('#online-chip').textContent = online + ' online';
@@ -5717,7 +5744,7 @@ function renderLobby() {
   if (dcCtaEl) updateHTML(dcCtaEl, dcCta);
 
   const cards = list.map(p => {
-    const isMeExitingLive = p.id === pid && now < net.liveExitPendingUntil;
+    const isMeExitingLive = p.id === pid && net.liveExitPending;
     const displayMode = isMeExitingLive ? 'lobby' : p.mode;
     const status = !p.on ? '<span class="chip gray">offline</span>'
       : displayMode === 'live' ? `<span class="chip lime">${isDiscordRound ? 'w Trybie Discord' : 'w Ekipa Live'}</span>`
@@ -6762,7 +6789,7 @@ function renderLiveGuess(visible, me) {
 function renderLive() {
   const me = S.players[pid];
   const now = Date.now();
-  const exitingLocally = now < net.liveExitPendingUntil;
+  const exitingLocally = net.liveExitPending;
   const showAny = !!(S.live.on && me && me.mode === 'live' && !exitingLocally) && !fh.on;
   renderLiveGuess(showAny, me);
   const miss = S.live.lastGuessMiss;
@@ -7115,7 +7142,7 @@ function announceHistory() {
   const fresh = S.hist.filter(h => h.ts > net.histSeen).slice(0, 3).reverse();
   if (S.hist[0]) net.histSeen = Math.max(net.histSeen, S.hist[0].ts);
   const me = S.players[pid];
-  const inLive = me && me.mode === 'live' && Date.now() >= net.liveExitPendingUntil;
+  const inLive = me && me.mode === 'live' && !net.liveExitPending;
 
   for (const h of fresh) {
     if (h.pid === pid) {
@@ -7247,7 +7274,7 @@ function renderStart() {
   const rb = $('#resume-box');
   if (ses) {
     rb.classList.remove('hidden');
-    rb.innerHTML = `<div class="row"><span style="font-size:26px">↩️</span><div class="grow"><div style="font-weight:800">Wróć do pokoju <span style="color:var(--amber)">${esc(ses.code)}</span></div><div class="dim" style="font-size:12px">Twoje punkty i sesja zostały zapisane</div></div><button class="btn btn-go btn-sm" data-act="resume">Wróć</button></div>`;
+    rb.innerHTML = `<div class="row"><span style="font-size:26px">↩️</span><div class="grow"><div style="font-weight:800">Wróć do pokoju <span style="color:var(--amber)">${esc(ses.code)}</span></div><div class="dim" style="font-size:12px">Twoje punkty i sesja zostały zapisane</div></div><button class="btn btn-go btn-sm" data-act="resume">Wróć</button><button type="button" class="btn btn-ghost btn-xs" data-act="dismissResume" aria-label="Usuń zapisaną sesję">✕</button></div>`;
   } else {
     rb.classList.add('hidden');
   }
@@ -7786,6 +7813,10 @@ const A = {
     renderStart();
     enterRoom('join', ses.code);
   },
+  dismissResume() {
+    store.del('cz10_session');
+    renderStart();
+  },
   tab(b) {
     const changed = ui.tab !== b.dataset.t;
     ui.tab = b.dataset.t;
@@ -7946,7 +7977,7 @@ const A = {
   startDiscord() { hostStartLive('discord'); },
   joinLive() {
     if (!S || !S.live.on) return;
-    net.liveExitPendingUntil = 0;
+    net.liveExitPending = false;
     ui.discordView = false;
     ui.discordVariantSyncAt = S.live.started;
     act('enter', { mode: 'live' });
@@ -7956,7 +7987,7 @@ const A = {
   },
   joinDiscord() {
     if (!S || !S.live.on) return;
-    net.liveExitPendingUntil = 0;
+    net.liveExitPending = false;
     ui.discordView = true;
     ui.discordVariantSyncAt = S.live.started;
     ui.devicePickedAt = S.live.started;
@@ -7977,14 +8008,13 @@ const A = {
     toast(dev === 'pc' ? '💻 Widok Komputer (z Notatnikiem).' : '📱 Widok Telefon.', 'info', 1800);
   },
   exitLive() {
+    if (!net.joined || net.leaving || !S) return;
     ui.drawerOpen = false;
-    if (dc.active) dcStopAllMedia(true);
-    net.liveExitPendingUntil = Date.now() + 2600;
-    net.lastExitSent = Date.now();
-    act('exit');
-    const me = S && S.players[pid];
-    if (me && !net.amHost) me.mode = 'lobby';
+    ui.tab = 'lobby';
+    net.liveExitPending = true;
+    net.lastExitSent = 0;
     render();
+    retryLiveExit();
     toast('Wróciłeś do lobby — wciąż jesteś w pokoju.', 'info', 2400);
   },
   liveSetting(b) {
@@ -8345,15 +8375,31 @@ document.addEventListener('pointerdown', e => {
 
 window.addEventListener('resize', () => { if (net.joined) moveTabIndicator(); }, { passive: true });
 
+function resumeRoomConnection() {
+  if (!net.joined || net.leaving) return;
+  if (!net.connected) {
+    const now = Date.now();
+    if (net.client && now - net.reconnectRequestedAt >= 1000) {
+      net.reconnectRequestedAt = now;
+      try { net.client.reconnect(); } catch {}
+    }
+    return;
+  }
+  if (net.amHost) {
+    hostPublishNow();
+  } else {
+    net.lastLive = Date.now();
+    act('hb');
+  }
+  retryLiveExit();
+}
+
+window.addEventListener('online', resumeRoomConnection);
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && net.joined && !net.leaving) {
-    if (net.amHost) {
-      hostPublishNow();
-    } else {
-      net.lastLive = Date.now();
-      act('hb');
-    }
-    if ((fh.on && fh.stage === 'play') || (S && S.players[pid] && S.players[pid].mode === 'live')) {
+    resumeRoomConnection();
+    if ((fh.on && fh.stage === 'play') || (!net.liveExitPending && S?.players[pid]?.mode === 'live')) {
       wakeLock = null;
       keepAwake(true);
     }
@@ -8388,7 +8434,7 @@ window.addEventListener('pagehide', () => {
   if (ui.inviteCode) return;
 
   const ses = readValidSession(15 * 60e3);
-  if (ses && ses.pid === pid && profile.nick && !ui.inviteCode) {
+  if (ses && ses.pid === pid && profile.nick && (!ui.inviteCode || ui.inviteCode === ses.code)) {
     $('#nick').value = profile.nick;
     ui.authMode = 'join';
     ui.startStep = 2;

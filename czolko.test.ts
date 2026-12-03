@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
@@ -169,6 +170,164 @@ test('hostPublishNow drops older state if async CryptoGuard.sign resolves out of
 
   assert.equal(published.length, 1);
   assert.equal(published[0].v, 2);
+});
+
+function inlineFunction(name: string) {
+  const match = inlineScript.match(new RegExp(`^function ${name}\\([\\s\\S]*?^\\}`, 'm'));
+  assert.ok(match, `Expected ${name} in index.html`);
+  return match[0];
+}
+
+test('a returning offline player can replace their token without losing their game state', () => {
+  let now = 1000;
+  let dirty = 0;
+  const player = { id: 'guest', nick: 'Gość', av: '😎', img: false, on: true, mode: 'live', score: 7, wid: 'word' };
+  const net = { lastSeen: { guest: 25 }, playerTokens: { guest: 'old-token' }, rateBuckets: {} };
+  const ctx = vm.createContext({
+    Date: { now: () => now },
+    pid: 'host',
+    S: { gen: 'room', locked: true, players: { guest: player }, live: { on: true } },
+    net,
+    ensureTurnOrderIntegrity: () => {},
+    trackRosterChanges: () => {},
+    markDirty: () => { dirty++; }
+  });
+  const hostApply = vm.runInContext(
+    ['hostApply', 'checkRateLimit', 'cleanProfile', 'uniqNick'].map(inlineFunction).join('\n') + '\nhostApply;',
+    ctx
+  );
+  const join = { t: 'join', from: 'guest', gen: 'room', p: { nick: 'Gość', av: '😎' } };
+  hostApply({ ...join, tok: 'new-token' });
+  assert.equal(net.playerTokens.guest, 'old-token');
+  assert.equal(net.lastSeen.guest, 25);
+  assert.equal(dirty, 0);
+
+  player.on = false;
+  hostApply({ ...join, tok: 'short' });
+  assert.equal(player.on, false);
+  assert.equal(net.playerTokens.guest, 'old-token');
+  assert.equal(net.lastSeen.guest, 25);
+
+  hostApply({ ...join, tok: 'new-token' });
+  assert.equal(net.playerTokens.guest, 'new-token');
+  assert.equal(net.lastSeen.guest, now);
+  assert.equal(player.on, true);
+  assert.equal(player.score, 7);
+  assert.equal(player.mode, 'live');
+  assert.equal(player.wid, 'word');
+  assert.equal(dirty, 1);
+
+  player.on = false;
+  now += 100;
+  const heartbeat = { t: 'hb', from: 'guest', gen: 'room' };
+  hostApply({ ...heartbeat, tok: 'old-token' });
+  assert.equal(player.on, false);
+  assert.equal(net.lastSeen.guest, 1000);
+  hostApply({ ...heartbeat, tok: 'new-token' });
+  assert.equal(player.on, true);
+  assert.equal(net.lastSeen.guest, now);
+});
+
+test('player identity migrates from session storage and survives a new tab', () => {
+  const identityStart = inlineScript.indexOf('function readPlayerIdentity(');
+  const identityEnd = inlineScript.indexOf('const profile =', identityStart);
+  assert.ok(identityStart >= 0 && identityEnd > identityStart);
+  const source = inlineScript.slice(identityStart, identityEnd) + '\n[pid, myToken];';
+  const makeStorage = (entries: [string, string][] = []) => {
+    const values = new Map(entries);
+    return {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value)
+    };
+  };
+  const localStorage = makeStorage();
+  const legacySession = makeStorage([['cz10_pid', 'legacy-player'], ['cz10_tok', 'legacy-token']]);
+  const readIdentity = (sessionStorage: ReturnType<typeof makeStorage>, storage = localStorage) =>
+    Array.from(vm.runInNewContext(source, {
+      localStorage: storage,
+      sessionStorage,
+      readValidSession: () => null,
+      rid: (prefix: string) => `${prefix}-generated`
+    }));
+
+  assert.deepEqual(readIdentity(legacySession), ['legacy-player', 'legacy-token']);
+  assert.deepEqual(readIdentity(makeStorage()), ['legacy-player', 'legacy-token']);
+
+  const inaccessible = () => { throw new Error('Storage disabled'); };
+  const fallback = makeStorage();
+  const blockedLocal = { getItem: inaccessible, setItem: inaccessible };
+  assert.deepEqual(readIdentity(fallback, blockedLocal), ['p-generated', 't-generated']);
+  assert.equal(fallback.getItem('cz10_pid'), 'p-generated');
+  assert.equal(fallback.getItem('cz10_tok'), 't-generated');
+});
+
+test('exiting Live stays local across a disconnect and retries after MQTT rejoins', async () => {
+  const exitLive = inlineScript.match(/^  exitLive\(\) \{[\s\S]*?^  \},/m);
+  assert.ok(exitLive);
+  const messages: string[] = [];
+  const client = Object.assign(new EventEmitter(), {
+    subscribe: (_topics: unknown, _options: unknown, callback: () => void) => callback(),
+    reconnect: () => messages.push('reconnect')
+  });
+  let now = 10000;
+  const me = { mode: 'live' };
+  const net = {
+    joined: true, amHost: false, leaving: false, tickN: 0, pend: {},
+    liveExitPending: false, lastExitSent: 0, reconnectRequestedAt: 0
+  };
+  const ui = { tab: 'words', drawerOpen: true };
+  const ctx = vm.createContext({
+    Date: { now: () => now },
+    pid: 'guest',
+    S: { players: { guest: me } },
+    net,
+    ui,
+    ROOT: 'czolko_io_pl_v102',
+    profile: { img: false },
+    fh: { on: false },
+    dc: { active: false },
+    $: () => null,
+    candidates: () => [],
+    scheduleRender: () => {},
+    sendJoin: () => messages.push('join'),
+    act: (action: string) => messages.push(action),
+    render: () => {
+      assert.equal(ui.tab, 'lobby');
+      assert.equal(net.liveExitPending, true);
+    },
+    toast: () => {}
+  });
+  const api = vm.runInContext(
+    ['attachMqtt', 'retryLiveExit', 'resumeRoomConnection', 'loopTick'].map(inlineFunction).join('\n') +
+    `\n({ attachMqtt, resumeRoomConnection, loopTick, ${exitLive[0]} });`,
+    ctx
+  );
+  await api.attachMqtt(client, 'TEST01');
+  client.emit('close');
+  api.exitLive();
+  assert.equal(me.mode, 'live');
+  assert.deepEqual(messages, []);
+  now += 20000;
+  api.loopTick();
+  assert.equal(net.liveExitPending, true);
+
+  api.resumeRoomConnection();
+  api.resumeRoomConnection();
+  assert.deepEqual(messages, ['reconnect']);
+  client.emit('connect');
+  assert.deepEqual(messages, ['reconnect', 'join', 'exit']);
+  now += 500;
+  api.loopTick();
+  assert.equal(messages.filter(message => message === 'exit').length, 1);
+  now += 500;
+  api.loopTick();
+  assert.equal(messages.filter(message => message === 'exit').length, 2);
+
+  me.mode = 'lobby';
+  now += 1000;
+  api.loopTick();
+  assert.equal(net.liveExitPending, false);
+  assert.equal(messages.filter(message => message === 'exit').length, 2);
 });
 
 test('room codes support 3–6 alphanumeric characters (A-Z, 0-9)', () => {
