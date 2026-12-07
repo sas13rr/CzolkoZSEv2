@@ -221,6 +221,11 @@ button { cursor: pointer; touch-action: manipulation; }
 .between { justify-content: space-between; }
 .grow { flex: 1; min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
+.cfg-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: #0d0926; border: 1px solid var(--line); border-radius: 14px;
+  padding: 11px 13px;
+}
 
 .input {
   width: 100%;
@@ -2141,7 +2146,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
               </div>
               <div class="fh-guide-row"><b>1</b><span>Przyłóż telefon poziomo do czoła</span></div>
               <div class="fh-guide-row"><b>2</b><span>Ekipa tłumaczy hasło słowami lub gestami</span></div>
-              <div class="fh-guide-row"><b>3</b><span>Pochyl w dół lub kliknij ✓ — punkty wpadają od razu</span></div>
+              <div class="fh-guide-row"><b>3</b><span>Kliknij 🔥 SIADŁO! lub 👎 PAS — punkty wpadają od razu</span></div>
             </div>
             <div style="margin-top:auto">
               <button class="btn btn-cyan btn-xl btn-block" data-act="fhOpen"><i class="fa-solid fa-mobile-screen-button" style="transform:rotate(-90deg)"></i> Graj na czole</button>
@@ -6286,7 +6291,7 @@ async function dcPickCam() {
   }).join('');
   modal(`<h3><i class="fa-solid fa-camera" style="color:var(--cyan)"></i> Wybierz kamerę</h3>
     <p>Przełącz kamerę na żywo (np. przednia / tylna na telefonie lub druga kamera na PC).</p>
-    <div class="col" style="gap:8px;margin-bottom:14px">${items}</div>
+    <div class="stack" style="gap:8px;margin-bottom:14px">${items}</div>
     <div class="row">
       ${dc.camOn ? '<button class="btn btn-no grow" id="dc-cam-off-m">Wyłącz kamerkę</button>' : ''}
       <button class="btn btn-ghost grow" data-act="modalClose">Zamknij</button>
@@ -7807,7 +7812,13 @@ const A = {
   help() {
     modal(`<h3><i class="fa-solid fa-circle-question" style="color:var(--cyan)"></i> Jak grać w ${APP_NAME}?</h3>
       <p style="margin-bottom:12px">Zbierz ekipę i podaj im <b>kod pokoju (3–6 znaków)</b> lub kod QR. Każdy wrzuca swoje hasła do wspólnego worka (albo dorzuca +25 gotowych).</p>
-      <div class="col" style="gap:9px;margin-bottom:15px">
+      <div class="stack" style="gap:9px;margin-bottom:15px">
+        <div class="cfg-row" style="align-items:flex-start">
+          <div>
+            <b style="display:block;margin-bottom:3px;color:var(--vio-hi)">🎥 Tryb Discord (online)</b>
+            <small style="display:block;color:var(--mute);line-height:1.4">Kamerki P2P lub awatary w siatce 16:9 (rozmowa głosowa na Discordzie). Zgaduj ukryte hasło w kolejce tur i korzystaj z trybu F2F (1 na 1).</small>
+          </div>
+        </div>
         <div class="cfg-row" style="align-items:flex-start">
           <div>
             <b style="display:block;margin-bottom:3px;color:var(--lime)">🤫 Ekipa Live (multiplayer)</b>
@@ -7816,8 +7827,8 @@ const A = {
         </div>
         <div class="cfg-row" style="align-items:flex-start">
           <div>
-            <b style="display:block;margin-bottom:3px;color:var(--amber)">📱 Na czole (na czas)</b>
-            <small style="display:block;color:var(--mute);line-height:1.4">Przyłóż telefon do czoła! Ekipa podpowiada słowami lub gestami. Kliknij zielone (lub pochyl w dół), gdy siądzie, albo czerwone na pas.</small>
+            <b style="display:block;margin-bottom:3px;color:var(--amber)">📱 Na czole (bez limitu czasu ∞)</b>
+            <small style="display:block;color:var(--mute);line-height:1.4">Przyłóż telefon do czoła! Ekipa podpowiada słowami lub gestami. Kliknij zielone SIADŁO!, gdy zgadniesz, albo czerwone PAS.</small>
           </div>
         </div>
         <div class="cfg-row" style="align-items:flex-start">

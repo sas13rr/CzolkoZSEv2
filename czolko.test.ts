@@ -1118,3 +1118,49 @@ test('copy invite link writes only the URL, including in the clipboard fallback'
   await linkButton.onclick();
   assert.deepEqual(fallbackWrites, ['https://example.com/game/?room=EK1PA']);
 });
+
+test('A.help() documents Tryb Discord and Na czole accurately without undefined CSS classes', () => {
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  const helpMatch = inlineScript.match(/^  help\(\) \{[\s\S]*?^  \},/m);
+  assert.ok(styleMatch && helpMatch, 'Expected <style> block and A.help() method');
+
+  const definedClasses = new Set(
+    [...styleMatch[1].matchAll(/\.([a-zA-Z_-][a-zA-Z0-9_-]*)/g)].map(m => m[1])
+  );
+
+  let rendered = '';
+  const help = vm.runInNewContext(`({ ${helpMatch[0]} }).help;`, {
+    APP_NAME: 'CZÓŁKO',
+    modal: (markup: string) => { rendered = markup; }
+  });
+  help();
+
+  assert.match(rendered, /Tryb Discord/);
+  assert.match(rendered, /P2P/i);
+  assert.match(rendered, /awatary/i);
+  assert.match(rendered, /16:9/);
+  assert.match(rendered, /F2F/);
+  assert.match(rendered, /Na czole \(bez limitu czasu ∞\)/);
+  assert.doesNotMatch(rendered, /\(na czas\)/i);
+  assert.doesNotMatch(rendered, /pochyl/i);
+
+  const usedClasses = [...rendered.matchAll(/class="([^"]+)"/g)]
+    .flatMap(m => m[1].split(/\s+/))
+    .filter(c => c && !c.startsWith('fa-'));
+  assert.ok(usedClasses.length > 0, 'Expected CSS classes in A.help() markup');
+  const undefinedClasses = [...new Set(usedClasses)].filter(c => !definedClasses.has(c));
+  assert.deepEqual(undefinedClasses, [], `Undefined CSS classes in A.help(): ${undefinedClasses.join(', ')}`);
+});
+
+test('dcPickCam uses .stack instead of undefined .col and .fh-guide has no tilt mention', () => {
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  const camMatch = inlineScript.match(/async function dcPickCam\(\) \{[\s\S]*?\n\}/);
+  const fhGuideMatch = html.match(/<div class="fh-guide">[\s\S]*?<\/div>\s*<div style="margin-top:auto">/);
+  assert.ok(styleMatch && camMatch && fhGuideMatch);
+
+  assert.match(styleMatch[1], /\.stack\s*\{/);
+  assert.match(camMatch[0], /class="stack"/);
+  assert.doesNotMatch(camMatch[0], /class="[^"]*\bcol\b/);
+  assert.doesNotMatch(fhGuideMatch[0], /pochyl/i);
+});
+
