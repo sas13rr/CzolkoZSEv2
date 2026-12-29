@@ -6187,7 +6187,7 @@ function dcAttachStreamToTile(peerId, stream) {
   const tile = document.querySelector(`#dc-grid .dc-tile[data-pid="${CSS.escape ? CSS.escape(peerId) : peerId}"]`);
   if (!tile) return;
   const vid = tile.querySelector('video.dc-video');
-  const hasStream = Boolean(stream && stream.getVideoTracks && stream.getVideoTracks().some(t => t.readyState === 'live'));
+  const hasStream = Boolean(stream && stream.getVideoTracks && stream.getVideoTracks().some(t => t.readyState === 'live' && !t.muted));
   tile.classList.toggle('has-video', hasStream);
   const camIc = tile.querySelector('.dc-cam-ic');
   if (camIc) {
@@ -6244,11 +6244,18 @@ function dcEnsurePc(peerId) {
   };
 
   pc.ontrack = ev => {
-    if (ev.track.kind !== 'video') return;
+    if (ev.track.kind !== 'video' || dc.pcs[peerId] !== entry) return;
     const current = dc.remoteStreams[peerId];
     const stream = current?.getVideoTracks().includes(ev.track) ? current : new MediaStream([ev.track]);
     dc.remoteStreams[peerId] = stream;
-    dcAttachStreamToTile(peerId, stream);
+    // Przerwa w odbiorze wideo nie może zostawiać na ekranie ostatniej klatki.
+    const refreshVideo = () => {
+      if (dc.pcs[peerId] === entry && dc.remoteStreams[peerId] === stream) {
+        dcAttachStreamToTile(peerId, stream);
+      }
+    };
+    ev.track.onmute = ev.track.onunmute = refreshVideo;
+    refreshVideo();
     ev.track.onended = () => {
       if (dc.pcs[peerId] === entry && dc.remoteStreams[peerId] === stream) {
         delete dc.remoteStreams[peerId];
@@ -6395,7 +6402,17 @@ function dcStopCam(broadcast = true) {
     } catch {}
     if (!dc.remoteStreams[peerId]) dcClosePeer(peerId);
   }
-  if (broadcast && wasOn) dcSendRtc({ t: 'cam_off' });
+  if (broadcast && wasOn) {
+    const request = dc.cameraRequest;
+    const room = S?.gen;
+    dcSendRtc({ t: 'cam_off' });
+    // Ponów sygnał po zamknięciu połączeń, o ile gracz nie wznowił transmisji.
+    setTimeout(() => {
+      if (dc.active && !dc.camOn && dc.cameraRequest === request && S?.gen === room) {
+        dcSendRtc({ t: 'cam_off' });
+      }
+    }, 900);
+  }
   dcAttachStreamToTile(pid, null);
   dcUpdateControlButtons();
 }

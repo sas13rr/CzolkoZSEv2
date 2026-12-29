@@ -539,6 +539,13 @@ test('Discord restarts ICE after 2 seconds and keeps the existing peer and video
   assert.equal(dc.remoteStreams.peer, stream);
   assert.equal(videoEl.srcObject, stream);
   assert.equal(videoEl.play.mock.callCount(), 1);
+  const track = stream.getVideoTracks()[0];
+  track.muted = true;
+  track.onmute();
+  assert.equal(videoEl.srcObject, null);
+  track.muted = false;
+  track.onunmute();
+  assert.equal(videoEl.srcObject, stream);
   dcScheduleIceRestart('peer', entry);
   t.mock.timers.tick(2000);
   assert.equal(pc.restarts, 1);
