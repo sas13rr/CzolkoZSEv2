@@ -2132,6 +2132,15 @@ header.top{background:#191b26f7}
 .cast-portrait{width:min(48vw,34vh,248px);aspect-ratio:1;position:relative;display:grid;place-items:center;
  border-radius:33%;border:3px solid var(--tone);background:linear-gradient(145deg,#424373,#17142e);
  box-shadow:0 12px 0 #09072260,0 0 50px #aa8bff40;overflow:hidden}
+@media (max-width: 620px) {
+  #scr-discord .dc-grid.is-vs .dc-score-badge{top:5px;right:5px;padding:3px 6px}
+  #scr-discord .dc-grid.is-vs .dc-pts{font-size:15px}
+  #scr-discord .dc-grid.is-vs .dc-av{width:54px;height:54px;font-size:30px}
+  #scr-discord .dc-grid.is-vs > .dc-tile{aspect-ratio:4/5;min-height:188px}
+  #scr-discord .dc-grid.is-vs .dc-nick-badge{bottom:32px;max-width:90%}
+  #scr-discord .dc-grid.is-vs .dc-word-pill{font-size:13px;max-width:96%;padding:5px 8px}
+  #scr-discord .dc-grid.is-vs .dc-av-wrap{flex-direction:column;transform:translateY(-8px)}
+}
 .duo .cast-portrait{width:min(37vw,43vh,340px);border-radius:26%;isolation:isolate}
 .cast-portrait video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
 .cast-portrait video.mirror{transform:scaleX(-1)}
@@ -6272,12 +6281,12 @@ function dcCastVideo(video, stream) {
   const portrait = video.parentElement;
   const fallback = () => portrait.classList.remove('on-air');
   fallback();
-  video.onplaying = video.onwaiting = video.onpause = video.onerror = null;
+  video.oncanplay = video.onresize = video.onplaying = video.onwaiting = video.onpause = video.onerror = null;
   video.srcObject = source;
   if (!source) return;
   video.muted = true;
-  video.onplaying = () => {
-    if (video.srcObject === source && video.videoWidth && dcVideoLive(source)) portrait.classList.add('on-air');
+  video.oncanplay = video.onresize = video.onplaying = () => {
+    if (video.srcObject === source && !video.paused && video.videoWidth && dcVideoLive(source)) portrait.classList.add('on-air');
   };
   video.onwaiting = video.onpause = video.onerror = fallback;
   video.play().catch(() => { if (video.srcObject === source) fallback(); });
