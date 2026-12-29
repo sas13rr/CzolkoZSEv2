@@ -2132,7 +2132,17 @@ header.top{background:#191b26f7}
 .cast-portrait{width:min(48vw,34vh,248px);aspect-ratio:1;position:relative;display:grid;place-items:center;
  border-radius:33%;border:3px solid var(--tone);background:linear-gradient(145deg,#424373,#17142e);
  box-shadow:0 12px 0 #09072260,0 0 50px #aa8bff40;overflow:hidden}
-.duo .cast-portrait{width:min(32vw,34vh,230px)}
+.duo .cast-portrait{width:min(37vw,43vh,340px);border-radius:26%;isolation:isolate}
+.cast-portrait video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.cast-portrait video.mirror{transform:scaleX(-1)}
+.cast-portrait.on-air video{opacity:1;animation:cast-focus .36s ease-out}
+.cast-portrait.on-air .dc-av{visibility:hidden}
+.cast-portrait.on-air::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 -18px 34px #06062255}
+.duo .cast-portrait::before{content:"";position:absolute;inset:-50%;z-index:2;pointer-events:none;
+ background:linear-gradient(110deg,transparent 42%,#fff4 50%,transparent 58%);animation:cast-shine .68s .23s both}
+@keyframes cast-shine{from{transform:translateX(-85%)}to{transform:translateX(85%)}}
+@keyframes cast-focus{from{scale:1.09;opacity:0}to{scale:1;opacity:1}}
+@media(prefers-reduced-motion:reduce){.duo .cast-portrait::before{display:none}}
 #showcase .dc-av{width:90%;height:90%;display:grid;place-items:center;overflow:hidden;
  border-radius:30%;font-size:min(24vw,17vh,124px);line-height:1}
 #showcase.duo .dc-av{font-size:min(16vw,17vh,115px)}
@@ -2744,9 +2754,9 @@ header.top{background:#191b26f7}
 <div id="showcase" hidden>
   <div class="cast-head"><i class="fa-solid fa-bolt"></i> <span></span></div>
   <div class="cast-line" role="status">
-    <div class="cast-person"><div class="cast-portrait"><div class="dc-av"></div></div><strong></strong><small></small></div>
+    <div class="cast-person"><div class="cast-portrait"><div class="dc-av"></div><video muted playsinline autoplay aria-hidden="true"></video></div><strong></strong><small></small></div>
     <b>VS</b>
-    <div class="cast-person"><div class="cast-portrait"><div class="dc-av"></div></div><strong></strong><small></small></div>
+    <div class="cast-person"><div class="cast-portrait"><div class="dc-av"></div><video muted playsinline autoplay aria-hidden="true"></video></div><strong></strong><small></small></div>
   </div>
   <div class="cast-track"><i></i></div>
 </div>
@@ -6200,6 +6210,7 @@ const dc = {
   camDevices: [],
   pcs: {},
   remoteStreams: {},
+  castVideos: new Map(),
   helloSentAt: 0,
   draw: null,
   drawTimer: null,
@@ -6246,11 +6257,44 @@ function dcScheduleIceRestart(peerId, entry) {
   }, DC_ICE_RESTART_DELAY_MS);
 }
 
+function dcVideoSource(id) {
+  return id === pid ? (dc.camOn ? dc.localCamStream : null) : dc.remoteStreams[id] || null;
+}
+
+function dcVideoLive(stream) {
+  return !!stream?.getVideoTracks().some(t => t.readyState === 'live' && !t.muted && t.enabled !== false);
+}
+
+// VS korzysta z istniejącego strumienia. Awatar zostaje do pierwszej klatki.
+function dcCastVideo(video, stream) {
+  const source = dcVideoLive(stream) ? stream : null;
+  if (video.srcObject === source) return;
+  const portrait = video.parentElement;
+  const fallback = () => portrait.classList.remove('on-air');
+  fallback();
+  video.onplaying = video.onwaiting = video.onpause = video.onerror = null;
+  video.srcObject = source;
+  if (!source) return;
+  video.muted = true;
+  video.onplaying = () => {
+    if (video.srcObject === source && video.videoWidth && dcVideoLive(source)) portrait.classList.add('on-air');
+  };
+  video.onwaiting = video.onpause = video.onerror = fallback;
+  video.play().catch(() => { if (video.srcObject === source) fallback(); });
+}
+
+function dcClearCastVideos() {
+  for (const video of dc.castVideos.values()) dcCastVideo(video, null);
+  dc.castVideos.clear();
+}
+
 function dcAttachStreamToTile(peerId, stream) {
+  const preview = dc.castVideos.get(peerId);
+  if (preview) dcCastVideo(preview, stream);
   const tile = document.querySelector(`#dc-grid .dc-tile[data-pid="${CSS.escape ? CSS.escape(peerId) : peerId}"]`);
   if (!tile) return;
   const vid = tile.querySelector('video.dc-video');
-  const hasStream = Boolean(stream && stream.getVideoTracks && stream.getVideoTracks().some(t => t.readyState === 'live' && !t.muted));
+  const hasStream = dcVideoLive(stream);
   tile.classList.toggle('has-video', hasStream);
   const camIc = tile.querySelector('.dc-cam-ic');
   if (camIc) {
@@ -6732,10 +6776,10 @@ function dcShowcase(draw, vs, now) {
   const panel = $('#showcase');
   const event = vs ? S.live.vsIntro : draw;
   clearTimeout(dc.castTimer);
-  const hide = () => { panel.hidden = true; panel.className = ''; };
+  const hide = () => { dcClearCastVideos(); panel.hidden = true; panel.className = ''; };
   if (!event || event.hostEpoch !== S.hostEpoch) { hide(); dc.cast = null; return; }
   const clock = dc.cast = dcPhaseClock(event, dc.cast, now);
-  const duration = vs && !event.ids ? 1550 : DC_DRAW_DURATION_MS + 650;
+  const duration = vs ? (event.ids ? DC_DRAW_STOPS.at(-2) : 0) + 2300 : DC_DRAW_DURATION_MS + 650;
   const cards = panel.querySelectorAll('.cast-person');
   const person = (slot, id, label) => {
     const player = S.players[id];
@@ -6749,6 +6793,7 @@ function dcShowcase(draw, vs, now) {
     const frame = event.ids && discordDrawFrame(event, elapsed);
     const scanning = frame && elapsed < DC_DRAW_STOPS.at(-2) && !RM.matches;
     const pair = vs && !scanning;
+    if (!pair || panel.dataset.event !== event.id) dcClearCastVideos();
     panel.hidden = false;
     panel.className = scanning ? 'scanning' : pair ? 'duo' : 'locked';
     panel.querySelector('.cast-line').setAttribute('aria-hidden', String(Boolean(scanning)));
@@ -6757,6 +6802,12 @@ function dcShowcase(draw, vs, now) {
     if (pair) {
       person(0, vs.p1, 'Zgaduje');
       person(1, vs.p2, 'Podpowiada');
+      [vs.p1, vs.p2].forEach((id, slot) => {
+        const video = cards[slot].querySelector('video');
+        dc.castVideos.set(id, video);
+        video.classList.toggle('mirror', id === pid);
+        dcCastVideo(video, dcVideoSource(id));
+      });
     } else {
       const id = scanning ? frame.id : draw.winnerId;
       person(0, id, scanning ? 'Losowanie…' : id === pid ? 'Twoja tura!' : 'Zgaduje');
@@ -7053,7 +7104,7 @@ function renderDiscord(inGame) {
     if (camStatus.textContent !== status) camStatus.textContent = status;
 
     // Strumień wideo (lokalny dla siebie, zdalny P2P dla innych)
-    const stream = isMe ? (dc.camOn ? dc.localCamStream : null) : (dc.remoteStreams[p.id] || null);
+    const stream = dcVideoSource(p.id);
     dcAttachStreamToTile(p.id, stream);
 
     // Nick

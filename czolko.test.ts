@@ -297,6 +297,39 @@ test('Tryb Discord keeps camera controls and muted video, without microphone UI 
 const discordCore = inlineScript.match(/const DC_RTC_CONFIG =[\s\S]*?(?=function renderDiscord\()/);
 assert.ok(discordCore);
 
+test('VS keeps the avatar until playback and releases previews without stopping the camera', () => {
+  const { dc, dcCastVideo, dcClearCastVideos } = vm.runInNewContext(
+    discordCore[0] + '\n({ dc, dcCastVideo, dcClearCastVideos });'
+  );
+  const classes = new Set<string>();
+  const track = { readyState: 'live', muted: false, enabled: true };
+  const stream = { getVideoTracks: () => [track] };
+  const video = {
+    parentElement: { classList: { add: (s: string) => classes.add(s), remove: (s: string) => classes.delete(s) } },
+    play: async () => {}, srcObject: null, muted: false, videoWidth: 640, onplaying: () => {}
+  };
+  dc.castVideos.set('player', video);
+  dcCastVideo(video, stream);
+  assert.equal(classes.has('on-air'), false);
+  assert.equal(video.muted, true);
+  const firstFrame = video.onplaying;
+  firstFrame();
+  assert.ok(classes.has('on-air'));
+  track.muted = true;
+  dcCastVideo(video, stream);
+  assert.equal(video.srcObject, null);
+  assert.equal(classes.has('on-air'), false);
+  track.muted = false;
+  dcCastVideo(video, stream);
+  video.onplaying();
+  dcClearCastVideos();
+  firstFrame();
+  assert.equal(classes.has('on-air'), false);
+  assert.equal(video.srcObject, null);
+  assert.equal(dc.castVideos.size, 0);
+  assert.equal(track.readyState, 'live');
+});
+
 test('Discord has one action bar and keeps F2F visible in a one-player room', () => {
   const screen = html.match(/<section id="scr-discord"[\s\S]*?<\/section>/)?.[0];
   assert.ok(screen);
