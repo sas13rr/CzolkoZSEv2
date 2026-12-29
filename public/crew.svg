@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" fill="none">
+ <defs>
+  <linearGradient id="fur" x2="0.3" y2="1"><stop stop-color="#b5acff"/><stop offset="1" stop-color="#7362f5"/></linearGradient>
+  <linearGradient id="lime" x2="0" y2="1"><stop stop-color="#92ffe2"/><stop offset="1" stop-color="#27c99d"/></linearGradient>
+  <path id="star" d="M0-17 Q2-2 16 0 Q2 2 0 17 Q-2 2-16 0 Q-2-2 0-17" fill="#ffdd70"/>
+ </defs>
+ <ellipse cx="237" cy="266" rx="191" ry="19" fill="#090a15" opacity=".55"/>
+ <g stroke="#111221" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+ <g transform="rotate(-9 180 170)">
+ <path d="M67 176C45 10 313 4 282 191" stroke="#181925" stroke-width="27"/>
+ <path d="M67 176C45 10 313 4 282 191" stroke="#626ffa" stroke-width="13"/>
+ <rect x="43" y="146" width="57" height="85" rx="25" fill="#515ae0"/>
+ <path d="M78 187Q82 83 180 84Q276 82 283 186Q292 265 192 267Q69 272 78 187Z" fill="url(#fur)"/>
+ <rect x="249" y="148" width="56" height="88" rx="24" fill="#4850bf"/>
+ <rect x="269" y="155" width="37" height="73" rx="18" fill="#93a1ff"/>
+ <path d="M275 231Q267 252 220 243"/><rect x="196" y="233" width="33" height="16" rx="8" fill="#333852"/>
+ <rect x="121" y="64" width="112" height="80" rx="14" fill="#fffdf3"/>
+ <path d="M163 94C162 74 196 75 192 95Q191 101 178 107V110" stroke-width="10"/><circle cx="178" cy="125" r="3" fill="#111221"/>
+ <path d="M133 174v15m69-15v15" stroke-width="14"/><path d="M154 204q12 16 27 0"/>
+ <path d="M106 199h13m98 0h13" stroke="#ff9abc" stroke-width="10"/>
+ </g>
+ <g transform="rotate(10 345 203)">
+ <path d="M275 224L280 122Q282 108 297 117L327 141Q346 136 372 140L399 113Q412 101 415 121L429 214Q435 269 351 269Q273 269 275 224Z" fill="url(#lime)"/>
+ <path d="M298 187l11-8 12 8m44 0 11-8 12 8"/>
+ <path d="M325 202h34q-3 32-19 27-12-2-15-27" fill="#ff789e"/>
+ <path d="M289 209h15m74 0h15" stroke="#ff9a94" stroke-width="9"/>
+ </g>
+ <path d="M326 28h72a24 24 0 0 1 24 24v11a24 24 0 0 1-24 24h-43l-26 16 2-16a25 25 0 0 1-29-24V52a24 24 0 0 1 24-24Z" fill="#5965f5" stroke-width="5"/>
+ <path d="M332 55v5m15-14v22m15-30v38m15-29v20m15-12v5" stroke="#fff" stroke-width="6"/>
+ </g>
+ <use href="#star" x="59" y="83"/><use href="#star" x="445" y="182"/><use href="#star" x="259" y="29"/>
+ <path d="M23 148l17 11m-21 20 17-3M434 91l15-15" stroke="#f08caf" stroke-width="7" stroke-linecap="round"/>
+</svg>

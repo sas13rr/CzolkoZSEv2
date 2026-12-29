@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#090616">
+<meta name="theme-color" content="#14151e">
 <meta name="application-name" content="CZÓŁKO 1.2.3">
-<meta name="description" content="CZÓŁKO 1.2.3 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
+<meta name="description" content="CZÓŁKO 1.2.3 — Zagraj ze znajomymi w Live i Czółko na kilku telefonach lub przez Discord. Dodaj własne hasła albo wybierz paczkę Szkolny vibe.">
 <meta property="og:title" content="CZÓŁKO 1.2.3 — Imprezowa Gra Ekipy">
-<meta property="og:description" content="CZÓŁKO 1.2.3 — imprezowa gra multiplayer dla ekipy: Ekipa Live i Na czole. Telefon i komputer, bez instalacji.">
+<meta property="og:description" content="CZÓŁKO 1.2.3 — Zagraj ze znajomymi w Live i Czółko na kilku telefonach lub przez Discord. Dodaj własne hasła albo wybierz paczkę Szkolny vibe.">
 <meta name="version" content="1.2.3">
 <title>CZÓŁKO 1.2.3 — Imprezowa Gra Ekipy</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="./public/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./public/vendor/css/all.min.css">
+<link rel="stylesheet" href="./public/vendor/fonts.css">
 <style>
 /* ==========================================================================
    CZÓŁKO 1.2.3 — DESIGN SYSTEM (Dark / Neon, Mobile-first, Safe Area)
@@ -1137,19 +1137,6 @@ body.app-phone .modes { grid-template-columns: 1fr; }
   .turn-cta .btn-turn-done { flex: 1; min-height: 50px; font-size: 16px; }
 }
 
-#device-picker { position: fixed; inset: 0; z-index: 95; background: #04020cc8; backdrop-filter: blur(9px); display: flex; align-items: center; justify-content: center; padding: 16px; animation: fadeIn .25s ease; }
-.dev-sheet { width: min(100%, 460px); display: flex; flex-direction: column; gap: 14px; text-align: center; animation: modalIn .4s var(--ease-spring); }
-.dev-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.dev-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 18px 12px; border-radius: 18px; min-height: 118px; }
-.dev-btn .dev-ico { font-size: 34px; line-height: 1; transition: transform var(--t-med) var(--ease-spring); }
-@media (hover: hover) { .dev-btn:hover .dev-ico { transform: scale(1.15) rotate(-6deg); } }
-.dev-btn small { font-family: 'Outfit', sans-serif; font-size: 11px; font-weight: 700; opacity: .9; }
-@media (max-width: 600px) {
-  #device-picker { align-items: flex-end; padding: 0; }
-  .dev-sheet { width: 100%; border-radius: 26px 26px 0 0; border-bottom: 0; padding: 20px 16px calc(22px + var(--safe-b)); animation: sheetUp .42s var(--ease-out); }
-}
-@keyframes sheetUp { from { transform: translateY(100%); } }
-
 .lc-head { display: flex; align-items: center; gap: 10px; }
 .lc-head .nick { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; }
 .lc-head small { color: var(--mute); font-size: 12px; font-weight: 700; }
@@ -1844,13 +1831,13 @@ body.app-phone .dc-tile { width: 100%; max-width: 100%; min-width: 0; }
 }
 
 @media (max-width: 760px) {
-  header.top, .ov-top, .toast, #device-picker, .status-pill {
+  header.top, .ov-top, .toast, .status-pill {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
   .bg-fx .orb { animation: none; will-change: auto; }
 }
-body.app-phone :is(header.top, .ov-top, .toast, #device-picker, .status-pill) {
+body.app-phone :is(header.top, .ov-top, .toast, .status-pill) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -1863,10 +1850,263 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
   .pod .bar { transform: none; }
   .pod .pod-top, .pod .crown, .winner-banner, .sum-list, .sum-btn, .spotlight { opacity: 1; }
 }
+/* Motyw głosowy */
+:root{--bg:#14151d;--card:#242632;--card2:#303342;--line:#393c4d;--mute:#b5bbd1;--shadow:#101119;--line-hi:#707bf8}
+.bg-fx{background:radial-gradient(ellipse at 24% 49%,#292c53 0,transparent 55%),#14151e}
+.bg-fx .orb,.card::after,#start-stepper{display:none}
+.bg-fx::after{background:radial-gradient(#9da4fd26 1px,transparent 1.4px) 0 0/24px 24px;opacity:.65}
+.landing{width:min(1060px,100%);display:grid;grid-template-columns:1fr 1fr;align-items:center;margin:auto;gap:6%;padding:24px 0}
+.start-topbar{max-width:1100px}
+.landing .hero h1{font-size:clamp(54px,6.6vw,82px);letter-spacing:-.035em;color:white}
+.hero h1 span{color:#8e98ff}
+.landing .hero p{margin:18px 0 0;color:#d4d7ed;font-size:19px;line-height:1.55}
+.crew{width:93%;max-width:450px;display:block;margin:0 auto 15px}
+body .card,body.app-phone .card,.profile-bar{background:#242632;border:1px solid #3c3f50;box-shadow:0 18px 45px #06071140;border-radius:22px}
+#scr-start .kicker{color:#99a3ff;letter-spacing:.14em}
+#scr-start h2{font-size:29px}
+#scr-start .step-head{justify-content:flex-start;text-align:left}
+#scr-start .av-grid button,.btn.btn-ghost,.view-sw,.status-pill,.btn.btn-dark{background:#323542;border:1px solid #414456;color:#eef0ff}
+#scr-start .av-grid button.on,#scr-start .av-grid button:hover{background:#424a89;border-color:#94a1ff;box-shadow:none}
+#scr-start .av.lg{border-radius:50%;background:#464b72;box-shadow:none;border:2px solid #8e9bff}
+.input,.seg{background:#171921;border-color:#3e4151}
+.input:focus{border-color:#8690ff;box-shadow:0 0 0 3px #5965f52e}
+.btn.btn-pri,.view-sw button.on,.seg button.on{background:#5865f2;color:#fff;box-shadow:none}
+.btn.btn-pri:hover{background:#4955dc}
+.btn.btn-dark:hover,.btn.btn-ghost:hover{background:#424655}
+#scr-start .btn,.mode.discord .btn,#scr-discord .btn{box-shadow:none;border-radius:12px;animation:none;text-decoration:none}
+#quick-dc{font-size:18px;gap:10px}
+#quick-dc i{font-size:23px}
+#btn-step-next{font-size:15px}
+.mode.discord{background:linear-gradient(125deg,#323969,#262a42 80%);border-color:#525a93;gap:14px}
+.voice-heading,.voice-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.voice-heading i{font-size:32px;color:#a6afff}
+.voice-tools .btn{flex:1 1 175px;font-size:14px;padding:10px}
+#voice-words{color:#c6cdfc;font-weight:600;font-size:14px}
+#scr-discord{background:radial-gradient(ellipse at top,#24273f,transparent 75%),#12131b}
+#scr-discord .dc-top{background:#20222e;border-bottom:1px solid #36394a}
+#scr-discord .dc-tile{background:radial-gradient(ellipse at center,hsl(var(--dc-tile-hue,240) 33% 29%),#202230);border-radius:16px}
+@media(min-width:881px){
+ body:not(.app-phone) #scr-start .card{padding:28px;gap:16px}
+}
+@media(max-width:880px){
+ .landing{display:flex;flex-direction:column;gap:16px;padding:10px 0}
+ .crew{width:150px;margin-bottom:4px}
+ .landing .hero h1{font-size:38px}
+ .landing .hero p{font-size:14px;margin-top:8px;line-height:1.35}
+ #scr-start #quick-dc{font-size:16px;padding:10px}
+ #scr-start #btn-step-next{font-size:14px;padding:9px}
+}
+@media(max-height:740px) and (max-width:880px){
+ .crew{width:94px;display:inline-block;vertical-align:middle;margin:0}
+ .landing .hero h1{display:inline-block;vertical-align:middle;font-size:32px}
+ .landing .hero p{display:none}
+}
+
+header.top{background:#191b26f7}
+#scr-room .code-chip,.tabs,.lobby-cat-tabs,.pcard.me{background:#1b1d29;border-color:#404457}
+.lobby-cat-btn.on.is-online{background:#505cde;border-color:#8690ff;box-shadow:none}
+.room-brand .rb-io{background:none;color:#919dff}
+#scr-start .input::placeholder{color:#969bb3}
+#scr-discord .dc-tile:not(.has-video) .dc-media{background:radial-gradient(ellipse at center,hsl(var(--dc-tile-hue,240) 32% 31%),#202230)}
+#scr-discord .dc-top-controls,#scr-discord .dc-room-tools,#scr-discord .dc-top{justify-content:center}
+#scr-discord .turn-bar{background:#25283c}
+@media(max-width:760px){
+ #scr-discord .dc-top{gap:6px;padding:8px}
+ #scr-discord .dc-top .btn{font-size:12px;padding:7px 9px;min-height:36px}
+ #scr-discord .dc-top .dc-guess-action{font-size:14px}
+}
+
+/* Dwa sposoby gry */
+.bg-fx{background:radial-gradient(ellipse at 18% 44%,#302f5a,transparent 52%),radial-gradient(ellipse at 96% 95%,#1d383d,transparent 43%),#151622}
+#choose-mode{gap:15px}
+.welcome{margin:0 0 7px 4px}
+#scr-start .welcome h2{font-size:clamp(32px,4vw,46px)!important;letter-spacing:-.02em}
+#scr-start .welcome .kicker{display:block;color:#b1b8fc;font-size:12px;margin-bottom:6px}
+.path-card{position:relative;display:flex;align-items:center;text-align:left;gap:18px;width:100%;padding:24px;border-radius:22px;border:1px solid var(--edge);background:linear-gradient(115deg,var(--wash),#242636 96%);color:white;box-shadow:0 10px 24px #07092126;transition:transform .18s,border-color .18s}
+.path-card.nearby{--accent:#77ebcf;--wash:#203e40;--edge:#38605d}
+.path-card.online{--accent:#aeb5ff;--wash:#333960;--edge:#505782}
+.path-card i:first-child{display:grid;place-items:center;background:var(--accent);color:#182033;width:64px;height:64px;border-radius:20px;font-size:29px;flex-shrink:0}
+.path-card i:last-child{margin-left:auto;font-size:16px;color:var(--accent)}
+.path-card span{font:600 26px 'Fredoka',sans-serif}
+.path-card small{display:block;color:#ced3e4;font:450 15px 'Outfit',sans-serif;margin-top:5px}
+@media(hover:hover){.path-card:hover{transform:translateY(-3px);border-color:var(--accent)}}
+.path-card:active{transform:scale(.985)}
+.quiet{color:#c3cae4;padding:8px;font:550 15px 'Outfit',sans-serif;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.quiet:hover{color:white}
+.quiet:disabled{opacity:.42}
+.back-home{align-self:flex-start;padding:3px 0}
+#scr-start .start-inner{min-width:0}
+.soft,.pack-toggle small{color:#bdc4da;font-size:14px;line-height:1.45;font-weight:450}
+.pack-toggle{display:flex;align-items:center;padding:12px 14px;gap:10px;cursor:pointer;background:#32384b;border-radius:14px}
+.pack-toggle small{margin-left:auto}
+.pack-toggle input{width:20px;height:20px;accent-color:#70e1c8}
+.pool-editor .input{font:450 16px 'Outfit',sans-serif;min-width:0}
+.btn.mint{background:#75e8cc;color:#102d2c;box-shadow:none;border-radius:14px}
+.btn.mint:hover{background:#99f5de}
+.pool-editor{display:grid;gap:10px;padding:16px;border:1px solid #414459;background:#212331;border-radius:18px;margin-bottom:14px}
+.pool-editor label{font-size:18px;font-weight:700}
+#pool-count{color:#85e7d4;font-weight:550;font-size:14px}
+#pool-input{width:0}
+.mode.live,.mode.fh{background:linear-gradient(140deg,#293b4a,#212532);border-color:#425469}
+.mode.fh{background:linear-gradient(140deg,#23413f,#212532)}
+.lobby-cat-btn.on.is-local{background:#29685c;border-color:#62c5b0;box-shadow:none}
+@media(max-width:880px){
+ .landing:not(.editing) .hero .crew{display:block;margin:auto;width:min(57vw,28dvh)}
+ .landing:not(.editing) .hero h1{font-size:43px;display:block}
+ .landing:not(.editing) .hero p{display:block;font-size:15px}
+ .landing.editing .hero{display:none}
+ .landing.editing{margin-top:0}
+ .path-card{padding:16px;gap:13px;border-radius:18px}
+ .path-card i:first-child{width:48px;height:48px;font-size:22px;border-radius:15px}
+ .path-card span{font-size:22px}
+ .path-card small{font-size:13px}
+ #choose-mode{gap:11px}
+ #scr-start .welcome h2{font-size:25px!important;text-align:center}
+ #scr-start .welcome .kicker{display:none}
+ .welcome{margin:0}
+}
+
+
+/* Strony przewija przeglądarka, tylko pełnoekranowe rundy mają własny obszar. */
+#scr-room {height:auto;min-height:100vh;min-height:100dvh;overflow:visible;touch-action:auto;overscroll-behavior:auto}
+#scr-room main.room,#scr-room .stack,#scr-room .pool-editor {min-width:0;flex-shrink:0}
+#scr-room .wlist,#scr-room .hist,.fh-res-list,.note-hist {overscroll-behavior-y:auto}
+#scr-room .witem,.pool-editor .grow{min-width:0}
+#modal-box{max-height:90dvh}
+.fh-center {justify-content:safe center}
+.fh-center > *, .sum-wrap > *, .dc-stage > * {flex-shrink:0}
+.overlay, .live-body,.dc-stage,.fh-center,.sum-wrap,#modal-box,.live-notes {touch-action:auto}
+#scr-live {height:100vh;height:100dvh;overflow:hidden;touch-action:auto}
+#scr-discord .dc-grid {flex-shrink:0}
+.quiet{border:0;border-radius:10px}
+.quiet:hover{background:#ffffff08}
+#scr-start .editing .hero p{font-size:17px}
+#view-lobby .pool-editor {margin:0}
+#scr-room .code-chip,.tabs,.lobby-cat-tabs,.pcard.me{box-shadow:none}
+#scr-room .pcard .grow{min-width:0}
+#scr-room .card, #scr-room .mode {box-shadow:0 6px 20px #0809152e}
+@media (any-pointer:coarse),(max-width:760px),(max-height:520px) {
+  #scr-room header.top {position:relative;top:auto}
+  #scr-room .wlist,#scr-room .hist,.fh-res-list{max-height:none;overflow:visible}
+  .input, input:not([type=checkbox]),textarea,select{font-size:max(16px,1em)}
+  body .cta-pulse,.mode .deco {animation:none}
+  .card,.ov-top,.toast,header.top,.status-pill{backdrop-filter:none;-webkit-backdrop-filter:none}
+  #scr-discord,#scr-live {overflow-y:auto;overscroll-behavior-y:contain}
+  #scr-discord > .dc-stage,#scr-live .live-shell,#scr-live .live-main,#scr-live .live-body {
+    flex:1 0 auto;overflow:visible;min-height:auto
+  }
+  #scr-discord .dc-stage {container-type:normal}
+  #scr-discord .dc-grid.is-spotlight {grid-template-columns:repeat(var(--dc-spot-cols),minmax(0,1fr))}
+  #scr-discord .dc-grid.is-spotlight > .is-spotlight-player{grid-column:1/-1;grid-row:1}
+  #scr-live .live-shell.pc-mode {flex-direction:column}
+  #scr-live .live-shell.pc-mode .live-notes:not(.drawer-open){display:none}
+  #scr-fh {overflow-y:auto}
+  #scr-fh .fh-stage {flex:1 0 auto;min-height:145px}
+  #scr-fh .fh-card{min-height:120px}
+  #scr-fh .fh-center {flex:1 0 auto;overflow:visible}
+  .mobile-dock{padding-bottom:calc(7px + var(--safe-b))}
+  body.app-phone main.room{padding-bottom:calc(96px + var(--safe-b))}
+  #scr-start #nick,#pool-input,#word-input,#word-search{font-size:16px}
+}
+@media(any-pointer:coarse) and (min-width:761px){
+  body.app-phone #scr-room,body.app-phone #scr-start{max-width:none}
+  body.app-phone .mobile-dock{max-width:none}
+  #scr-discord .dc-tile{min-width:0}
+}
+@media(max-height:520px) {
+  .ov-top{padding-block:5px}
+  .fh-btns .btn{min-height:44px;padding:8px;font-size:17px}
+}
+
+/* Wspólny pokój, po jednym ekranie na gracza. */
+.live-options summary {cursor:pointer;color:#c5cfee;font-weight:600;padding:6px 0}
+#lpanel-local .mode {gap:14px}
+#lpanel-local .btn {border-radius:14px;box-shadow:none;animation:none}
+#live-cta .btn-amber{background:#6575ee;color:white}
+#scr-live, #scr-fh {background:#151824}
+#scr-live .ov-top,#scr-live .live-me,#scr-fh .ov-top {background:#232633;box-shadow:none}
+#scr-live .live-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+#scr-live .lcard{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);align-items:center;gap:12px;padding:10px 14px;border:1px solid #404458;border-radius:16px;background:#242735;box-shadow:none}
+#scr-live .lcard.on-turn{border-color:#78e7cd;background:#203d40}
+#scr-live .lc-head{min-width:0;gap:8px}
+#scr-live .lc-head .nick,#scr-live .lc-head .pname-txt{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+#scr-live .lc-meta,#scr-live .lc-author,#scr-live .lc-head .q-badge{display:none}
+#scr-live .lc-word{margin:0;min-height:44px;padding:10px;background:#171b28;border:0;text-shadow:none;border-radius:11px;font-size:clamp(17px,2.4vw,25px)}
+#scr-live .lc-score{font-size:13px}
+#scr-fh .fh-stage{min-height:130px}
+#scr-fh .fh-card{background:linear-gradient(145deg,#284849,#243356);border:1px solid #569996;box-shadow:none;overflow:visible;animation:none;min-width:0}
+#scr-fh .fh-card::before{display:none}
+#scr-fh .fh-word{max-width:100%;font-size:clamp(32px,min(12vw,15dvh),96px);text-wrap:balance;text-shadow:none}
+#scr-fh .count-num{font-size:min(30dvh,145px);color:#89edd5;background:none;filter:none}
+#scr-fh .fh-btns .btn{border-radius:18px;box-shadow:none}
+#scr-fh .fh-btns .btn-no{background:#e55569}
+#scr-fh .ov-top{padding-inline:max(12px,var(--safe-l)) max(12px,var(--safe-r))}
+@media(max-width:600px){
+ #scr-live .lcard{gap:7px;padding:7px}
+ #scr-live .lc-head .av,#scr-live .lc-head .host-badge{display:none}
+ #scr-live .lc-head .nick{font-size:16px}
+ #scr-live .lc-score .pscore{font-size:16px}
+ #scr-live .lc-word{padding:7px}
+ #scr-discord .dc-grid.is-spotlight{grid-template-columns:minmax(0,1fr)}
+ #scr-discord .dc-grid.is-spotlight .dc-tile{max-width:100%;width:100%}
+}
+@media(max-height:500px){
+ #scr-fh .fh-word{font-size:clamp(26px,11dvh,52px)}
+ #scr-fh .fh-card{padding:10px;margin:6px 12px}
+ #scr-fh .fh-center{gap:8px;padding:10px}
+ #scr-fh .fh-center h2{font-size:24px}
+}
+#scr-live .live-body{display:flex;flex-direction:column}
+#scr-live .live-body > *{flex-shrink:0}
+#scr-live .live-stats{order:1;margin:10px 0}
+#scr-live .live-feed{order:2}
+#scr-live .live-me::before {animation:none;background:#565f98}
+#scr-live .live-me-in{gap:7px}
+#scr-discord .dc-word-pill {width:max-content;white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+#scr-discord .dc-grid{row-gap:36px}
+#scr-room .pool-editor {gap:8px}
+#scr-room .mode.live .voice-heading i,#scr-room .mode.fh .voice-heading i{color:#8eefd7}
+#scr-room .lobby-cat-btn{min-width:0}
+#scr-room .lobby-cat-tabs{gap:5px}
+#scr-room .mode{min-width:0}
+#scr-start .start-topbar .status-pill{color:#cccee6}
+#scr-room .btn:disabled{box-shadow:none}
+#scr-room .lcat-sub{white-space:nowrap}
+#connection-state{position:fixed;bottom:calc(10px + var(--safe-b));left:50%;transform:translateX(-50%);z-index:180;padding:7px 16px;border:1px solid #ffc96c55;background:#392d23;color:#ffdd91;border-radius:20px;pointer-events:none;white-space:nowrap}
+@media(max-width:600px){
+ #hdr-sec,#hdr-av{display:none}
+ #hdr-code-chip{padding-inline:8px}
+ #hdr-code{letter-spacing:.08em;font-size:19px}
+ #scr-room .top-inner>.row {gap:5px}
+ #scr-room .pool-editor {padding:12px}
+ #scr-room .mode {padding:14px;gap:10px}
+ #scr-room .mode h3{font-size:23px}
+ #scr-room .voice-heading i{font-size:24px}
+ #scr-room .mode .btn-xl{padding:10px 12px;min-height:44px;font-size:17px}
+ #scr-room .lobby-cat-btn{font-size:14px;padding-inline:5px}
+ #scr-room .lobby-cat-tabs{margin:0}
+ #view-lobby{gap:10px!important}
+ #scr-live .live-me {position:sticky;bottom:0;z-index:4}
+ #scr-live .live-me-in .secret{display:none}
+ #scr-live .live-me-in .me-btns{width:100%;margin:0}
+ #scr-live .live-me-in .btn{flex:1}
+ #scr-live .ov-top{gap:4px;padding-inline:6px;flex-wrap:wrap}
+ #scr-live .ov-top .btn{padding-inline:8px;min-width:35px}
+ #scr-live .lc-head .nick .pname-txt{font-size:15px}
+}
+@media(max-height:440px){
+ #scr-live .live-me-in .secret{display:none}
+ #scr-live .live-me-in .me-btns{width:100%;margin:0}
+ #scr-live .live-me-in .btn{flex:1}
+ #scr-live .live-me{position:static}
+ #scr-live .live-stats,#scr-live .live-feed{display:none}
+}
 </style>
+<link rel="stylesheet" href="./public/theme.css">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span></div>
+<div id="connection-state" role="status" class="hidden">Przywracam połączenie…</div>
 <div id="toasts" aria-live="polite"></div>
 <div id="fx-layer" aria-hidden="true"></div>
 <canvas id="fx-confetti" class="hidden" aria-hidden="true"></canvas>
@@ -1877,7 +2117,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 <!-- ========================================================================= -->
 <section id="scr-start">
   <div class="start-topbar reveal">
-    <span class="status-pill"><span class="dot on"></span> <span>Multiplayer na żywo</span></span>
+    <span class="party-brand"><i class="fa-solid fa-gamepad" aria-hidden="true"></i> <span>Gra dla ekipy</span></span>
     <div class="topbar-right">
       <div class="view-sw" role="group" aria-label="Tryb widoku: Telefon lub Komputer">
         <button data-act="appView" data-v="phone" aria-label="Widok Telefon"><i class="fa-solid fa-mobile-screen-button"></i> Telefon</button>
@@ -1888,6 +2128,16 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
     </div>
   </div>
 
+  <div class="landing">
+    <div class="hero reveal">
+      <div class="crew-stage" aria-hidden="true">
+        <div class="orbit"></div><div class="orbit second"></div>
+        <span class="spark s1">✦</span><span class="spark s2">✦</span><span class="spark s3">✧</span>
+        <img class="crew" src="./public/crew.svg" width="480" height="300" alt="">
+      </div>
+      <h1>CZÓŁKO<span>.IO</span></h1>
+      <p>Ekipa podpowiada. <strong>Ty zgadujesz!</strong></p>
+    </div>
   <div class="start-inner">
     <div id="resume-box" class="resume hidden"></div>
 
@@ -1897,23 +2147,17 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
     </div>
 
     <!-- KROK 1: LOGOWANIE / PROFIL -->
-    <div id="start-step-1" class="start-step">
-      <div class="hero reveal" style="--d:.04s">
-        <div class="hero-deco" aria-hidden="true"><span class="float-emo">🤫</span><span class="float-emo">🔥</span><span class="float-emo">🎉</span></div>
-        <div class="logo-row">
-          <div class="logo-badge" aria-hidden="true">📱</div>
-          <h1><span class="h-main">CZÓŁKO</span><span class="h-io">.IO</span></h1>
-          <span id="ver-pill" class="ver-pill">1.2.3</span>
-        </div>
-        <p class="hero-tag">Imprezowa gra dla całej ekipy. <b>Wszyscy widzą Twoje hasło — oprócz Ciebie.</b></p>
-        <div class="feat-row">
-          <span class="chip vio">🎥 Tryb Discord</span>
-          <span class="chip cyan">⚡ Na żywo</span>
-          <span class="chip lime">🔐 CryptoGuard</span>
-          <span class="chip pink">🎉 Bez instalacji</span>
-        </div>
-      </div>
-
+    <div id="choose-mode" class="stack">
+      <div class="welcome"><h2>Jak gramy?<span aria-hidden="true">✦</span></h2></div>
+      <button class="path-card nearby" data-act="openProfile" data-mode="local">
+        <div class="mode-art nearby-art" aria-hidden="true"><b>?</b><b>!</b></div><span>Obok siebie<small>Live lub Czółko na kilku telefonach</small></span><i class="fa-solid fa-arrow-right"></i>
+      </button>
+      <button class="path-card online" data-act="openProfile" data-mode="online">
+        <div class="mode-art online-art" aria-hidden="true"><b class="fa-brands fa-discord"></b><em></em></div><span>Discord<small>Wspólny głosowy, osobne ekrany</small></span><i class="fa-solid fa-arrow-right"></i>
+      </button>
+      <button class="quiet" data-act="openProfile" data-mode="join"><i class="fa-solid fa-ticket"></i> Mam kod pokoju</button>
+    </div>
+    <div id="start-step-1" class="start-step hidden">
       <div id="invite-room-chip" class="invite-chip hidden">
         <i class="fa-solid fa-link" style="color:var(--cyan)"></i>
         <span>Dołączasz do pokoju: <b id="invite-room-code"></b></span>
@@ -1921,10 +2165,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 
       <div class="card stack reveal" style="--d:.12s">
         <div class="step-head">
-          <span class="step-num">1</span>
-          <div>
-            <div class="kicker" style="color:#c4b5fd">Krok 1 • Profil</div>
-            <h2 style="font-size:22px">Jak Cię wołać?</h2>
+          <div><button class="quiet back-home" data-act="home"><i class="fa-solid fa-arrow-left"></i> Tryby gry</button><h2>Jak Cię wołać?</h2>
           </div>
         </div>
         <div class="row">
@@ -1940,7 +2181,9 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
           <button class="btn btn-ghost btn-sm" data-act="pickFile"><i class="fa-solid fa-camera"></i> Własne zdjęcie / GIF</button>
           <button id="clear-img" class="btn btn-dark btn-sm hidden" data-act="clearImg"><i class="fa-solid fa-xmark"></i> Usuń zdjęcie</button>
         </div>
-        <button id="btn-step-next" class="btn btn-pri btn-xl btn-block cta-pulse" data-act="startNext">
+        <label id="room-pack-label" class="pack-toggle"><input type="checkbox" id="room-pack" checked> Szkolny vibe <small>15 haseł</small></label>
+        <button id="quick-dc" data-act="quickRoom" class="btn btn-pri btn-xl btn-block"></button>
+        <button id="btn-step-next" class="btn btn-dark btn-block" data-act="startNext">
           <span id="step-next-label">Dalej</span> <i id="step-next-arrow" class="fa-solid fa-arrow-right" aria-hidden="true"></i>
         </button>
         <button type="button" id="start-invite-alt" class="start-invite-alt hidden" data-act="dismissInvite">Chcę założyć własny pokój / wpisać inny kod</button>
@@ -1992,7 +2235,8 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <p id="enter-status" class="dim" role="status" style="text-align:center;font-size:13px"></p>
       <button id="enter-cancel" class="btn btn-dark btn-xs" data-act="cancelEnter"><i class="fa-solid fa-xmark"></i> Anuluj łączenie</button>
     </div>
-    <p class="start-foot">CZÓŁKO 1.2.3 • działa w przeglądarce — wystarczy kod pokoju</p>
+    <span class="hidden" id="ver-pill"></span>
+  </div>
   </div>
 </section>
 
@@ -2055,15 +2299,23 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
         <button id="lobby-guess-cancel" class="btn btn-ghost btn-sm hidden" data-act="guessCancel">Anuluj zgadywanie</button>
       </div>
 
+      <div class="pool-editor">
+        <div class="row between"><label for="pool-input">Wasze hasła</label><span id="pool-count" aria-live="polite"></span></div>
+        <div class="row">
+          <input id="pool-input" class="input grow" autocomplete="off" placeholder="Wpisz hasła po przecinku">
+          <button class="btn mint" data-act="poolAdd">Dodaj</button>
+        </div>
+        <div class="row between"><span class="soft">Szkolny vibe</span><button class="btn btn-ghost btn-sm" id="pool-pack" data-act="pack"></button></div>
+      </div>
       <div class="lobby-cat-tabs" role="tablist" aria-label="Kategoria trybów gry">
         <button id="lcat-online" class="lobby-cat-btn is-online on" role="tab" aria-selected="true" data-act="lobbyCat" data-c="online">
-          <span>🌐 Online</span>
-          <span class="lcat-sub">Tryb Discord</span>
+          <span><i class="fa-brands fa-discord"></i> Discord</span>
+          <span class="lcat-sub">Głosowy</span>
           <span class="lcat-live-dot" aria-hidden="true"></span>
         </button>
         <button id="lcat-local" class="lobby-cat-btn is-local" role="tab" aria-selected="false" data-act="lobbyCat" data-c="local">
-          <span>🏠 Local</span>
-          <span class="lcat-sub">Live • Na czole</span>
+          <span><i class="fa-solid fa-users"></i> Obok siebie</span>
+          <span class="lcat-sub">Live i Czółko</span>
           <span class="lcat-live-dot" aria-hidden="true"></span>
         </button>
       </div>
@@ -2072,15 +2324,11 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <div id="lpanel-online" class="lobby-cat-panel" role="tabpanel" aria-labelledby="lcat-online">
         <div class="modes modes-single">
           <div class="mode discord">
-            <span class="deco">🎥</span>
-            <div>
-              <div class="kicker" style="color:#c8d0ff">Online • Kamerki P2P + Awatary</div>
-              <h3>Tryb Discord</h3>
-            </div>
-            <p>Kafelki <b>16:9 z kamerkami P2P (WebRTC) lub okrągłymi awatarami</b>. Rozmawiajcie na Discordzie.</p>
-            <div class="steps">
-              <div><b>🎥</b>Kamerki P2P</div>
-              <div><b>👑</b>Siatka 16:9</div>
+            <div class="voice-heading"><i class="fa-brands fa-discord"></i><h3>Tryb Discord</h3></div>
+            <p id="voice-help"></p>
+            <div class="voice-tools">
+              <button class="btn btn-dark" data-act="dcInvite"><i class="fa-solid fa-copy"></i> Kopiuj zaproszenie</button>
+              <a class="btn btn-dark" href="https://discord.com/app" target="_blank" rel="noopener noreferrer">Otwórz Discord <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
             </div>
 
             <div id="discord-cta"></div>
@@ -2092,18 +2340,12 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <div id="lpanel-local" class="lobby-cat-panel hidden" role="tabpanel" aria-labelledby="lcat-local">
         <div class="modes">
           <div class="mode live">
-            <span class="deco">🤫</span>
-            <div>
-              <div class="kicker" style="color:#ffd6ea">Local • Wspólna gra</div>
-              <h3>Ekipa Live</h3>
-            </div>
-            <p>Jedna wspólna sesja dla wszystkich — <b>każdy sam wybiera układ Telefon lub Komputer</b>. Widzisz hasła pozostałych graczy oprócz swojego.</p>
-            <div class="steps">
-              <div><b>👀</b>Widzisz innych</div>
-              <div><b>📱💻</b>Tel + PC razem</div>
-              <div><b>🔥</b>Siadło / Pass</div>
-            </div>
 
+            <div>
+              <div class="voice-heading"><i class="fa-solid fa-list-ul"></i><h3>Live</h3></div>
+            </div>
+            <p>Widzisz listę graczy i hasło obok każdego nicku. Twoje hasło widzą tylko znajomi.</p>
+            <details class="live-options"><summary>Ustawienia kolejki</summary>
             <div class="live-cfg" id="live-settings-panel">
               <div class="live-cfg-head">
                 <span><i class="fa-solid fa-sliders"></i> Ustawienia Ekipa Live</span>
@@ -2119,33 +2361,15 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
               </button>
             </div>
 
+            </details>
             <div id="live-cta" style="margin-top:auto"></div>
           </div>
 
           <div class="mode fh">
-            <span class="deco">📱</span>
-            <div>
-              <div class="kicker" style="color:#b8f3ff">Local • Klasyk</div>
-              <h3>Na czole</h3>
-            </div>
-            <p>Jeden telefon przyłożony do czoła, ekipa podpowiada! <b>Bez limitu czasu (∞)</b> — grajcie ile chcecie, a punkty i historia lecą prosto do rankingu.</p>
-            <div class="steps">
-              <div><b>📱</b>Telefon na czoło</div>
-              <div><b>∞</b>Bez limitu czasu</div>
-              <div><b>🏆</b>Wspólny ranking</div>
-            </div>
-            <div class="fh-guide">
-              <div class="live-cfg-head" style="color:#a8f3ff">
-                <span><i class="fa-solid fa-bolt"></i> Szybkie zasady</span>
-                <span>Czas: ∞</span>
-              </div>
-              <div class="fh-guide-row"><b>1</b><span>Przyłóż telefon poziomo do czoła</span></div>
-              <div class="fh-guide-row"><b>2</b><span>Ekipa tłumaczy hasło słowami lub gestami</span></div>
-              <div class="fh-guide-row"><b>3</b><span>Pochyl w dół lub kliknij ✓ — punkty wpadają od razu</span></div>
-            </div>
-            <div style="margin-top:auto">
-              <button class="btn btn-cyan btn-xl btn-block" data-act="fhOpen"><i class="fa-solid fa-mobile-screen-button" style="transform:rotate(-90deg)"></i> Graj na czole</button>
-            </div>
+            <div class="voice-heading"><i class="fa-solid fa-mobile-screen-button"></i><h3>Czółko</h3></div>
+            <p>Każdy przykłada swój telefon do czoła. Znajomi podpowiadają. Po odpowiedzi kliknij Tak lub Nie.</p>
+            <div class="soft"><i class="fa-regular fa-clock"></i> 3 sekundy na przygotowanie telefonu przed każdym hasłem</div>
+            <div id="fh-cta" style="margin-top:auto"></div>
           </div>
         </div>
       </div>
@@ -2190,7 +2414,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
           <span id="words-own-badge" class="chip lime">Własnych nie wylosujesz</span>
         </div>
         <div class="row">
-          <input id="word-input" class="input grow" maxlength="160" placeholder="Np. Robert Makłowicz, Sigma Boy, Shrek… (kilka po przecinku)" autocomplete="off">
+          <input id="word-input" class="input grow" maxlength="160" placeholder="Np. wolna lekcja, głosówka, klasowy mem" autocomplete="off">
           <button class="btn btn-ghost icon-btn" data-act="ideaWord" title="Podpowiedz losowy pomysł" aria-label="Podpowiedz losowy pomysł"><i class="fa-solid fa-dice"></i></button>
           <button class="btn btn-go" data-act="addWord" title="Wrzuć do worka" aria-label="Wrzuć do worka"><i class="fa-solid fa-paper-plane"></i></button>
         </div>
@@ -2200,8 +2424,8 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <div class="grid2">
         <div class="card stack" style="gap:10px">
           <h3 style="font-size:17px"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--pink)"></i> Brak pomysłów?</h3>
-          <p class="muted" style="font-size:13px">Dorzuć 25 losowych haseł z gotowej bazy (TikTok, ekipa, przypały, klasyki) bez duplikatów.</p>
-          <button class="btn btn-pri btn-sm" data-act="pack">+25 gotowych haseł</button>
+          <p class="muted" style="font-size:13px">Szkolny vibe · 15 haseł o szkole, grach i czatach. Duplikaty pominiemy.</p>
+          <button class="btn btn-pri btn-sm" data-act="pack">+15 gotowych haseł</button>
         </div>
         <div class="card stack" style="gap:10px">
           <h3 style="font-size:17px"><i class="fa-solid fa-share-nodes" style="color:var(--blue)"></i> Paczka na Discord</h3>
@@ -2267,7 +2491,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 
         <div class="grid2">
           <button class="switch" data-act="rule" data-k="noOwn" id="sw-noOwn"><span>Nie losuj graczom ich własnych haseł</span><span class="tg"></span></button>
-          <button class="switch" data-act="rule" data-k="passMinus" id="sw-passMinus"><span>PASS odejmuje 1 punkt</span><span class="tg"></span></button>
+          <button class="switch" data-act="rule" data-k="passMinus" id="sw-passMinus"><span>Pas lub „Nie” odejmuje 1 punkt</span><span class="tg"></span></button>
           <button class="switch" data-act="lock" id="sw-lock"><span>🔒 Zablokuj pokój (nowi nie wejdą)</span><span class="tg"></span></button>
         </div>
 
@@ -2412,7 +2636,7 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
       <button id="dc-end" class="btn btn-amber btn-xs hidden" data-act="endLive" title="Zakończ rundę i pokaż Podium" aria-label="Zakończ rundę"><i class="fa-solid fa-flag-checkered"></i></button>
     </div>
 
-    <div class="ov-title">Tryb Discord <small id="dc-sub">KOD • 0 w grze</small></div>
+    <div class="ov-title"><button class="btn btn-ghost btn-xs" data-act="dcInvite" title="Kopiuj zaproszenie na Discord" aria-label="Kopiuj zaproszenie na Discord"><i class="fa-brands fa-discord"></i> Zaproś</button> <small id="dc-sub">KOD • 0 w grze</small></div>
 
     <div class="dc-top-controls" role="group" aria-label="Akcje tury">
       <button id="dc-btn-cam" class="btn btn-ghost btn-sm" data-act="dcToggleCam" title="Włącz lub wyłącz kamerkę P2P">
@@ -2499,38 +2723,11 @@ body.app-phone .bg-fx .orb { animation: none; will-change: auto; }
 <section id="scr-sum" class="overlay hidden" style="z-index:85"></section>
 
 <!-- ========================================================================= -->
-<!-- WYBÓR URZĄDZENIA PER-GRACZ W EKIPA LIVE (MODAL / BOTTOM-SHEET)            -->
-<!-- ========================================================================= -->
-<div id="device-picker" class="hidden" role="dialog" aria-modal="true" aria-labelledby="dev-picker-title">
-  <div class="card dev-sheet">
-    <div>
-      <div class="kicker" style="color:var(--cyan)">Ekipa Live • Twój widok</div>
-      <h3 id="dev-picker-title" class="display" style="font-size:26px;margin-top:2px">Na czym grasz?</h3>
-      <p class="muted" style="font-size:13px;margin-top:4px">Wybór dotyczy tylko Twojego ekranu — w jednej sesji możecie grać jednocześnie na telefonach i komputerach.</p>
-    </div>
-    <div id="dev-picker-order-info" class="hidden" style="display:flex;justify-content:center"></div>
-    <div class="dev-choices">
-      <button class="btn btn-go dev-btn" data-act="pickDevice" data-dev="phone">
-        <span class="dev-ico">📱</span>
-        <span>Telefon</span>
-        <small>Wygodny widok pionowy</small>
-      </button>
-      <button class="btn btn-cyan dev-btn" data-act="pickDevice" data-dev="pc">
-        <span class="dev-ico">💻</span>
-        <span>Komputer</span>
-        <small>Szeroka siatka + Notatnik</small>
-      </button>
-    </div>
-    <p class="dim" style="font-size:11px">Możesz to przełączyć w każdej chwili przyciskiem <b>Tel ↔ PC</b> u góry ekranu.</p>
-  </div>
-</div>
-
-<!-- ========================================================================= -->
 <!-- UNIWERSALNY MODAL (BEZ alert() / confirm())                               -->
 <!-- ========================================================================= -->
 <div id="modal" class="hidden"><div id="modal-box" class="card"></div></div>
 
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="./public/vendor/mqtt.min.js"></script>
 <script>
 'use strict';
 /* ============================================================================
@@ -2567,48 +2764,13 @@ const BROKERS = [
 const AVATARS = ['😎','🤠','👽','🐸','🦊','🐱','🐶','🐵','👻','🤖','🦄','🦖','🐼','🐙','🍕','🔥','💀','🤡'];
 const CATS = ['😎 Osoba / Ekipa', '🔥 TikTok / Gen-Z', '💀 Przypał / Akcja', '🍕 Rzecz / Klasyk', '🎬 Film / Gra', '🌍 Inne'];
 
-const PACK = (() => {
-  const g = [
-    ['🔥 TikTok / Gen-Z', [
-      'Sigma Boy','Skibidi Toilet','Mewing','+10000 Aury','Aura farming','Rizzler','Looksmaxxing','Delulu',
-      'NPC na transmisji Live','Brainrot','Bober (Gryzie!)','Pedro Pedro Pedro','Chill guy','Impostor z Among Us',
-      'Cringe','Szponcić','6 7 (six seven)','Larpować','Unc behavior','AI slop','Peak','Crashout',
-      'Tralalero Tralala','Bombardiro Crocodilo','Tung Tung Tung Sahur','Ballerina Cappuccina','Labubu',
-      'Czekolada dubajska','Matcha','Kubek Stanley','Tylko w Ohio','Sus','No cap','Slay','Ghosting','Red flag',
-      'Main character energy','Idź dotknąć trawy','Glow up','FOMO','GRWM','Storytime z TikToka',
-      'Prezent Lew na TikTok Live','Algorytm TikToka','Doomscrolling o 3 w nocy','Haul z Sheina','Temu','Vinted',
-      'Roblox','Fortnite','Minecraft','Brawl Stars','Grow a Garden','Discord','Snapstreak','BeReal',
-      'Spotify Wrapped','ChatGPT odrabia lekcje','Librus','Wyświetlone i brak odpowiedzi','Tryb goblina'
-    ]],
-    ['😎 Osoba / Ekipa', [
-      'Bambi','Książulo testujący kebaba','IShowSpeed','Friz','Robert Makłowicz','Robert Lewandowski','Messi',
-      'Cristiano Ronaldo (SIUUU)','Taco Hemingway','Quebonafide','Sanah','Dawid Podsiadło','Young Leosia',
-      'MrBeast','Taylor Swift','Billie Eilish','Shrek','SpongeBob','Janusz biznesu','Karyna','Sebix','Boomer',
-      'Pani z dziekanatu','Nauczyciel WF-u','Kolega, który zawsze się spóźnia','Wujek na imprezie rodzinnej',
-      'Kurier z paczką','Pan z Żabki o 2 w nocy','Ochroniarz przed klubem','Pani z biblioteki'
-    ]],
-    ['💀 Przypał / Akcja', [
-      'Dzwonek jest dla mnie!','Spóźnienie z kebsem w ręku','Budzisz się 5 minut przed lekcją',
-      'Ściąganie na sprawdzianie','Bieg za autobusem','Matura ustna','Studniówka','Poprawka z matmy','Wagary',
-      'Domówka','Sylwester u kolegi','Osiemnastka','Egzamin na prawo jazdy','Kolejka w Żabce po energetyka',
-      'Zero procent baterii','Pęknięty ekran telefonu','Wiadomość wysłana nie do tej osoby','Zaśnięcie na lekcji',
-      'Rozmowa o pracę','Zarwana noc przed zaliczeniem','Zupka chińska na obiad','Zgubiony telefon w klubie',
-      'Selfie w windzie','Wejście do złej klasy','Atak śmiechu na lekcji','Pierwsza randka'
-    ]],
-    ['🍕 Rzecz / Klasyk', [
-      'Zestaw Mata w McDonaldzie','Monster Biały Zero','Kebab z kurczaka','Zapiekanka z budki','Prince Polo',
-      'Hot Cheetos','Pizza z ananasem','Sushi','Bubble tea','AirPodsy','Powerbank','Hulajnoga elektryczna',
-      'Kostka Rubika','Nike Air Force','Crocsy','Bluza oversize','Paczkomat','Kinder Bueno','Oreo',
-      'Lody z automatu','Ładowarka, która zawsze znika','PlayStation','Pad do gry'
-    ]],
-    ['🎬 Film / Gra', [
-      'Harry Potter','Spider-Man','Batman','Darth Vader','Minecraft Creeper','GTA San Andreas',
-      'Wiedźmin Geralt','Counter-Strike','League of Legends','Among Us','Squid Game','Stranger Things',
-      'Toy Story','Król Lew','Fast & Furious','Avatar','Barbie'
-    ]]
-  ];
-  return g.flatMap(([c, ws]) => ws.map(t => ({ t, c })));
-})();
+const PACK = [
+  ['Spóźniony autobus', 2], ['Kebab po lekcjach', 3], ['Niezapowiedziana kartkówka', 2],
+  ['Relacja dla bliskich', 1], ['Zostawienie na odczytanym', 1], ['Selfie z szerokiego kąta', 1],
+  ['Seria na Snapie', 1], ['Dziennik elektroniczny', 3], ['Pożyczony powerbank', 3],
+  ['Rage quit', 4], ['Mut na Discordzie', 4], ['Ostatni żywy w drużynie', 4],
+  ['Ściąga w piórniku', 2], ['Crush z równoległej klasy', 0], ['Głosówka na pięć minut', 1]
+].map(([t, category]) => ({ t, c: CATS[category] }));
 
 /* ---------- NARZĘDZIA POMOCNICZE ---------- */
 const $ = s => document.querySelector(s);
@@ -2694,11 +2856,21 @@ function buildInviteLink(href, code) {
   try {
     const url = new URL(href);
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+    if (/^(localhost|127\.[\d.]+|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
     url.search = '';
     url.hash = '';
     url.searchParams.set('room', code);
     return url.href;
   } catch { return ''; }
+}
+
+function discordInviteText(href, code, transport) {
+  const valid = validateRoomCode(code);
+  if (!valid.ok || transport !== 'mqtt') return '';
+  const link = buildInviteLink(href, valid.code);
+  return ['🎮 **Gramy w Czółko!** Wbijaj na głosowy.',
+    'Otwórz grę i wpisz nick. Kod pokoju: **' + valid.code + '**',
+    link].filter(Boolean).join('\n');
 }
 
 function validateNickInput(raw) {
@@ -3084,27 +3256,6 @@ function clearFx() {
   const l = $('#fx-layer');
   if (l) l.innerHTML = '';
 }
-/* Intro rundy: 3, 2, 1, START (warstwa nie blokuje kliknięć) */
-function showRoundIntro(title, sub) {
-  if (RM.matches) { sfx('start'); return; }
-  clearFx();
-  const layer = $('#fx-layer');
-  layer.innerHTML = `<div class="splash" style="animation-duration:3.3s"><div class="sp-kick">${esc(sub)}</div><div id="sp-body" class="ring-wrap"></div></div>`;
-  const body = () => $('#sp-body');
-  [3, 2, 1].forEach((n, i) => fxAt(i * 600, () => {
-    const b = body();
-    if (!b) return;
-    b.innerHTML = `<span class="cd-ring"></span><div class="sp-num">${n}</div>`;
-    sfx('count', n);
-  }));
-  fxAt(1800, () => {
-    const b = body();
-    if (!b) return;
-    b.innerHTML = `<div class="sp-title">${esc(title)}</div><div class="sp-sub">Powodzenia, ekipo! 🎉</div>`;
-    sfx('start');
-  });
-  fxAt(3350, () => { layer.innerHTML = ''; });
-}
 /* Konfetti na canvasie — jedna pętla rAF, sama się wyłącza */
 let confettiRAF = 0;
 function stopConfetti() {
@@ -3450,6 +3601,7 @@ let sumTimers = [];
 
 const ui = {
   tab: 'lobby',
+  homeView: 'menu',
   lobbyCat: 'online',
   startStep: 1,
   inviteCode: '',
@@ -3461,7 +3613,6 @@ const ui = {
   renderQ: false,
   appView: store.get('cz11_view', null) || (typeof window !== 'undefined' && window.innerWidth <= 760 ? 'phone' : 'pc'),
   layoutPref: 'auto',
-  devicePickedAt: 0,
   drawerOpen: false,
   discordView: false,
   discordVariantSyncAt: 0
@@ -3493,6 +3644,7 @@ function mqttConnect(url, code) {
     try {
       c = mqtt.connect(url, opts);
     } catch { return res(null); }
+    c.on('error', () => {});
     const finish = val => {
       if (done) return;
       done = true;
@@ -3523,9 +3675,15 @@ function attachMqtt(c, code) {
   net.denied = null;
 
   c.on('message', (topic, buf, packet) => {
-    handleIncoming(topic.slice(net.base.length + 1), buf.toString(), !!packet.retain);
+    if (net.client === c && topic.startsWith(net.base + '/')) {
+      handleIncoming(topic.slice(net.base.length + 1), buf.toString(), !!packet.retain);
+    }
   });
   c.on('connect', () => {
+    if (net.client !== c) return;
+    if (net.amHost && S) {
+      for (const id of Object.keys(net.lastSeen)) if (S.players[id]?.on) net.lastSeen[id] = Date.now();
+    }
     net.connected = true;
     net.connAt = Date.now();
     scheduleRender();
@@ -3533,21 +3691,33 @@ function attachMqtt(c, code) {
       if (!net.amHost) {
         net.lastLive = Date.now();
         sendJoin();
+        syncClock(true);
       } else {
         setTimeout(() => {
-          if (net.joined && net.amHost && !net.leaving) hostPublish();
+          if (net.client === c && net.joined && net.amHost && !net.leaving) hostPublish();
         }, 650);
       }
       if (profile.img) publishAvatar();
     }
   });
-  const off = () => { if (net.connected) { net.connected = false; scheduleRender(); } };
+  const off = () => { if (net.client === c && net.connected) { net.connected = false; scheduleRender(); } };
   c.on('offline', off);
   c.on('close', off);
-  c.on('error', () => {});
-
-  return new Promise(res => {
-    c.subscribe([`${net.base}/state`, `${net.base}/act`, `${net.base}/av/+`, `${net.base}/rtc`], { qos: 1 }, () => res());
+  return new Promise(resolve => {
+    const stop = () => finish(false);
+    const finish = ok => {
+      clearTimeout(timer);
+      c.removeListener('close', stop);
+      if (net.activeConnAbort === stop) net.activeConnAbort = null;
+      resolve(ok && net.client === c);
+    };
+    const timer = setTimeout(stop, 5500);
+    net.activeConnAbort = stop;
+    c.once('close', stop);
+    const topics = [`${net.base}/state`, `${net.base}/act`, `${net.base}/av/+`, `${net.base}/rtc`];
+    c.subscribe(topics, { qos: 1 }, (err, grants) => {
+      finish(!err && grants?.length === topics.length && grants.every(g => g.qos < 128));
+    });
   });
 }
 
@@ -3577,6 +3747,10 @@ function attachLocalChannel(code) {
 function dropNet() {
   const c = net.client;
   net.avatarParts.clear();
+  net.clock = null;
+  net.clockProbe = null;
+  net.peekWaiters.length = 0;
+  net.peekLiveWaiters.length = 0;
   net.client = null;
   if (net.bc) { try { net.bc.close(); } catch {} net.bc = null; }
   net.transport = 'none';
@@ -3592,6 +3766,7 @@ function dropNet() {
 
 function rawPub(sub, payloadStr, retain = false) {
   if (net.transport === 'mqtt' && net.client) {
+    if (!net.connected && sub === 'state') return false;
     try { net.client.publish(`${net.base}/${sub}`, payloadStr, { qos: 1, retain }); return true; } catch { return false; }
   }
   if (net.transport === 'local' && net.bc) {
@@ -3751,7 +3926,10 @@ async function handleIncoming(sub, txt, retained) {
     let s = null;
     try { s = JSON.parse(env.d); } catch { return; }
     if (!s || s.app !== APP_ID || typeof s.players !== 'object') return;
-    if (!validateRoomCode(s.code).ok) return;
+    if (!validateRoomCode(s.code).ok || s.code !== net.code) return;
+    if (net.joined && S && s.gen === S.gen && s.hostId === S.hostId &&
+        s.hostEpoch === S.hostEpoch && s.v <= S.v) return;
+    const source = net.client || net.bc;
 
     let sigValid = true;
     const senderPk = env.pk || null;
@@ -3766,13 +3944,13 @@ async function handleIncoming(sub, txt, retained) {
         sigValid = await CryptoGuard.verify(env.d, env.s, senderPk);
       }
     }
-    if (!sigValid) return;
-
+    if (!sigValid || source !== (net.client || net.bc) || net.leaving) return;
     await onState(s, retained, senderPk);
   } else if (sub === 'act') {
     let m;
     try { m = JSON.parse(txt); } catch { return; }
     if (!m || typeof m.t !== 'string' || typeof m.from !== 'string') return;
+    if (m.t === 'clockPing' || m.t === 'clockPong') { clockMessage(m); return; }
     if (m.t === 'local_peek') {
       if (net.transport === 'local' && net.joined && !net.leaving) {
         if (net.amHost && S) hostPublish();
@@ -3844,6 +4022,7 @@ async function onState(s, retained, senderPk) {
   const hostTimedOut = (Date.now() - net.lastLive) > HOST_ACCEPT_TIMEOUT_MS;
   const sameHostKey = !S.hostPub || Boolean(senderPk && jwkEqual(S.hostPub, senderPk));
   const explicitTargetMatch = Boolean(S.hostTransferTo && S.hostTransferTo === s.hostId);
+  const previous = S;
   const validProof = await verifyTransferProof(
     s.hostTransferProof,
     S.gen,
@@ -3854,6 +4033,11 @@ async function onState(s, retained, senderPk) {
   );
 
   // CryptoGuard: akceptuj nowy klucz hostPub przy wzroście hostEpoch (np. powrót Hosta z nowym kluczem) lub po timeoutcie starego Hosta
+  if (!S || net.leaving || !net.joined || S.gen !== previous.gen) return;
+  if (previous !== S) {
+    if (incEpoch < S.hostEpoch || (incEpoch === S.hostEpoch && s.hostId === S.hostId && s.v <= S.v)) return;
+    return onState(s, retained, senderPk);
+  }
   const epochAdvanced = incEpoch > myEpoch;
   const authorizedSender =
     sameHostKey ||
@@ -3940,6 +4124,7 @@ function adopt(s) {
   const prevHost = S ? S.hostId : '';
   const prevEpoch = S ? (S.hostEpoch || 1) : 0;
   S = s;
+  net.receivedAt = performance.now();
   trackRosterChanges(S);
 
   if (S.players[pid] && S.players[pid].mode !== 'live') {
@@ -3958,6 +4143,7 @@ function adopt(s) {
 
   if (prevHost && (prevHost !== S.hostId || prevEpoch !== (S.hostEpoch || 1))) {
     sendJoin();
+    syncClock(true);
     if (prevHost !== S.hostId) {
       const newHost = S.players[S.hostId];
       triggerHostPulse();
@@ -3974,6 +4160,7 @@ function adopt(s) {
 
 function becomeHost(fromTransfer = false) {
   if (!S || net.leaving) return;
+  if (S.live?.on) S.live.clockStart = Date.now() - elapsedRound();
   net.amHost = true;
   net.liveExitPendingUntil = 0;
   const now = Date.now();
@@ -4191,11 +4378,18 @@ function mkPlayer(info, id) {
 }
 
 function setEnterBusy(on, txt = '') {
+  $('#quick-dc').disabled = on;
+  $('#room-pack-label').classList.toggle('hidden', Boolean(ui.inviteCode) || ui.authMode === 'join');
+  $('#quick-dc').innerHTML = ui.lobbyCat === 'local'
+    ? '<i class="fa-solid fa-users"></i> Stwórz wspólny pokój'
+    : '<i class="fa-brands fa-discord"></i> Stwórz pokój na Discorda';
+  $('#quick-dc').classList.toggle('hidden', Boolean(ui.inviteCode) || ui.authMode === 'join');
+  $('#btn-step-next').classList.toggle('btn-pri', Boolean(ui.inviteCode));
   $('#btn-step-next').disabled = on;
   $('#start-invite-alt').disabled = on;
   $('#step-next-label').textContent = ui.inviteCode
     ? (on ? 'Łączę…' : `DOŁĄCZ DO POKOJU ${ui.inviteCode} ▶`)
-    : 'Dalej';
+    : ui.authMode === 'join' ? 'Wpisz kod pokoju' : 'Mam kod lub chcę wybrać własny';
   $('#step-next-arrow').classList.toggle('hidden', Boolean(ui.inviteCode));
   $('#enter-btn').disabled = on;
   $('#enter-label').textContent = on ? 'Łączę…' : (ui.authMode === 'create' ? 'STWÓRZ POKÓJ!' : 'DOŁĄCZ!');
@@ -4205,7 +4399,7 @@ function setEnterBusy(on, txt = '') {
 }
 
 async function enterRoom(mode, rawCode) {
-  if (net.busy) return;
+  if (net.busy || net.joined) return;
   const v = validateRoomCode(rawCode);
   if (!v.ok) {
     toast(v.err, 'warn', 3200);
@@ -4217,9 +4411,8 @@ async function enterRoom(mode, rawCode) {
   net.leaving = false;
   net.cancelConnect = false;
   setEnterBusy(true, 'Przygotowuję sesję…');
-  await Promise.all([CryptoGuard.init(), avatarReady]);
-
   try {
+    await Promise.all([CryptoGuard.init(), avatarReady]);
     if (net.cancelConnect) throw '__CANCELLED__';
     let connectedMqtt = false;
     let lastErr = 'Nie udało się połączyć z serwerem gry.';
@@ -4231,10 +4424,14 @@ async function enterRoom(mode, rawCode) {
         const srvLabel = `serwer ${i + 1}/${BROKERS.length}`;
         setEnterBusy(true, `Łączę z serwerem (${srvLabel})…`);
         const c = await mqttConnect(url, code);
-        if (net.cancelConnect) throw '__CANCELLED__';
+        if (net.cancelConnect) { c?.end(true); throw '__CANCELLED__'; }
         if (!c) continue;
+        if (!await attachMqtt(c, code)) {
+          dropNet();
+          if (net.cancelConnect) throw '__CANCELLED__';
+          continue;
+        }
         connectedMqtt = true;
-        await attachMqtt(c, code);
         if (net.cancelConnect) throw '__CANCELLED__';
         setEnterBusy(true, `Połączono (${srvLabel}) — szukam pokoju ${code}…`);
         const st = await waitPeek(3500);
@@ -4307,12 +4504,18 @@ async function resolveRoomEntry(mode, code, st) {
   }
   if (mode === 'create') {
     if (alive) throw `Kod ${code} jest zajęty — wylosuj inny albo wybierz „Mam kod”.`;
-    startAsHost(newState(code), true);
+    const room = newState(code);
+    room.roomMode = ui.lobbyCat;
+    if ($('#room-pack').checked) {
+      room.words = PACK.map(w => ({ ...w, id: rid('w'), by: 'pack', byN: 'Szkolny vibe' }));
+    }
+    startAsHost(room, true);
     return true;
   }
   if (!cur || cur.closed || !hasPlayers) {
     return `Nie znaleziono pokoju ${code}. Sprawdź kod albo stwórz nowy pokój.`;
   }
+  if (!alive && !member) return 'Host nie odpowiada. Sprawdź kod lub poproś o nowy pokój.';
   if (!alive) {
     for (const p of playerList) p.on = false;
     cur.hostEpoch = (cur.hostEpoch || 1) + 1;
@@ -4367,6 +4570,7 @@ async function joinExisting(st) {
 
 function startAsHost(s, isFreshRoom = false) {
   S = s;
+  if (S.live?.on) S.live.clockStart = Date.now() - Math.max(0, S.ts - (S.live.clockStart ?? S.live.started));
   S.hostId = pid;
   S.hostEpoch = S.hostEpoch || 1;
   S.hostPub = CryptoGuard.pubJwk || null;
@@ -4403,6 +4607,8 @@ function startAsHost(s, isFreshRoom = false) {
 
 function finishJoin() {
   net.joined = true;
+  net.receivedAt = performance.now();
+  syncClock(true);
   net.leaving = false;
   net.lastLive = Date.now();
   net.summarySeen = S.summary ? S.summary.ts : 0;
@@ -4434,7 +4640,6 @@ function finishJoin() {
   }
   const feed = $('#live-feed');
   if (feed) feed.innerHTML = '';
-  ui.devicePickedAt = 0;
 
   if (profile.img) publishAvatar();
   if (!net.amHost) sendJoin();
@@ -4454,14 +4659,17 @@ function finishJoin() {
   net.loop = setInterval(loopTick, 1000);
   $('#scr-start').classList.add('hidden');
   $('#scr-room').classList.remove('hidden');
-  $('#scr-room').scrollTop = 0;
+  window.scrollTo(0, 0);
   ui.tab = 'lobby';
+  $('#pool-input').value = '';
+  if (!net.amHost) ui.lobbyCat = S.live.on ? (S.live.variant === 'discord' ? 'online' : 'local') : S.roomMode === 'local' ? 'local' : 'online';
   sfx('join');
   toast(`Pokój ${net.code} gotowy! ${net.amHost ? 'Jesteś Hostem 👑' : ''}`, 'ok');
   render();
 }
 
 function resetLocal() {
+  clearTimeout(net.roundTimer);
   clearInterval(net.loop);
   net.loop = null;
   clearTimeout(net.pubTimer);
@@ -4483,7 +4691,6 @@ function resetLocal() {
   net.newlyJoined = {};
   net.lastTurnId = null;
   ui.drawerOpen = false;
-  ui.devicePickedAt = 0;
   ui.wordFilter = 'all';
   ui.wordSearch = '';
   const wsIn = $('#word-search');
@@ -4502,15 +4709,24 @@ function resetLocal() {
   ui.discordView = false;
   ui.discordVariantSyncAt = 0;
   ui.startStep = 1;
+  ui.homeView = 'menu';
+  ui.inviteCode = '';
   const dcGrid = $('#dc-grid');
   if (dcGrid) dcGrid.innerHTML = '';
-  fhStop(true);
+  fhStop();
   keepAwake(false);
   closeLiveGuess();
-  ['#scr-live', '#scr-discord', '#scr-sum', '#scr-fh', '#device-picker'].forEach(s => $(s).classList.add('hidden'));
+  ['#scr-live', '#scr-discord', '#scr-sum', '#scr-fh'].forEach(s => $(s).classList.add('hidden'));
   closeModal();
+  $('#connection-state').classList.add('hidden');
   $('#scr-room').classList.add('hidden');
   $('#scr-start').classList.remove('hidden');
+  window.scrollTo(0, 0);
+  try {
+    const url = new URL(location.href);
+    for (const key of roomParamKeys(url.searchParams)) url.searchParams.delete(key);
+    history.replaceState(null, '', url);
+  } catch {}
   refreshActionConfirmation();
   renderStart();
 }
@@ -4580,25 +4796,17 @@ function loopTick() {
   }
 
   if (net.amHost) {
-    if (net.tickN % 2 === 0) hostTick();
+    if (net.connected && net.tickN % 2 === 0) hostTick();
   } else if (net.connected) {
     if (net.tickN % 4 === 0) act('hb');
+    if (net.tickN % 12 === 0 || (!net.clock && net.tickN % 3 === 0)) syncClock();
     const silent = now - net.lastLive;
     const k = candidates().findIndex(p => p.id === pid);
-    if (k >= 0 && now - net.connAt > 6000 && silent > HOST_TAKEOVER_BASE_MS + k * HOST_TAKEOVER_STEP_MS) {
+    if (!document.hidden && k >= 0 && now - net.connAt > 6000 && silent > HOST_TAKEOVER_BASE_MS + k * HOST_TAKEOVER_STEP_MS) {
       becomeHost(false);
     }
   }
   if (net.tickN % 30 === 0) saveSession(net.code);
-  if (fh.on && fh.stage === 'play') {
-    const fc = $('#fh-clock');
-    if (fc) fc.textContent = '⏱ ' + fmtClock(now - (fh.startAt || now));
-    return;
-  }
-  const lc = $('#live-clock');
-  if (lc && S.live && S.live.on) lc.textContent = '⏱ ' + fmtClock(now - (S.live.started || now));
-  const dcc = $('#dc-clock');
-  if (dcc && S.live && S.live.on) dcc.textContent = '⏱ ' + fmtClock(now - (S.live.started || now));
 }
 
 /* ============================================================================
@@ -4629,8 +4837,8 @@ function hostPublish() { hostPublishNow(false); }
 
 function markDirty() {
   if (!net.amHost || net.leaving) return;
-  scheduleRender();
-  if (!net.pubTimer) net.pubTimer = setTimeout(() => hostPublishNow(false), 45);
+  // Łącz akcje z tej samej klatki w jedną publikację.
+  if (!net.pubTimer) net.pubTimer = setTimeout(() => hostPublishNow(false), 12);
 }
 
 async function hostSendSignedControl(type, to, why = '') {
@@ -4783,17 +4991,36 @@ function drawFor(p, excludeWid = null) {
     fresh = cand;
   }
   const notLast = fresh.filter(w => w.id !== p.last);
-  const pool = notLast.length ? notLast : fresh;
+  const other = cand.filter(w => w.id !== p.last);
+  const pool = notLast.length ? notLast : other.length ? other : fresh;
   const w = pool[rand(pool.length)];
   p.wid = w.id;
+  if (S.live?.variant === 'fh') {
+    p.fhTurn = (p.fhTurn || 0) + 1;
+    p.fhShow = Math.max(0, Date.now() - (S.live.clockStart ?? S.live.started)) + 3000;
+  }
   p.last = w.id;
-  S.used.push(w.id);
+  if (!S.used.includes(w.id)) S.used.push(w.id);
   return w;
 }
 
 function fillMissing() {
-  for (const p of Object.values(S.players)) {
-    if (p.mode === 'live' && !p.wid) drawFor(p);
+  const people = Object.values(S.players);
+  const pending = people.filter(p => p.mode === 'live' && !p.wid);
+  if (!pending.length) return;
+  // Pierwszeństwo ma gracz z najmniejszą liczbą dozwolonych haseł.
+  const taken = new Set(people.map(p => p.wid));
+  const own = new Map();
+  if (S.rules.noOwn) {
+    for (const w of S.words) if (!taken.has(w.id)) own.set(w.by, (own.get(w.by) || 0) + 1);
+  }
+  while (pending.length) {
+    let pick = 0;
+    for (let i = 1; i < pending.length; i++) {
+      if ((own.get(pending[i].id) || 0) > (own.get(pending[pick].id) || 0)) pick = i;
+    }
+    const w = drawFor(pending.splice(pick, 1)[0]);
+    if (w && own.has(w.by)) own.set(w.by, own.get(w.by) - 1);
   }
 }
 
@@ -4976,6 +5203,7 @@ function hostApply(m) {
     }
   }
 
+  if (S.live?.variant === 'fh' && ['res', 'guessStart', 'nextTurn'].includes(m.t)) return;
   switch (m.t) {
     case 'join': {
       if ((S.kicked || []).includes(m.from)) {
@@ -5045,7 +5273,7 @@ function hostApply(m) {
       if (!p) return;
       const have = new Set(S.words.map(w => norm(w.t)));
       const fresh = PACK.filter(x => !have.has(norm(x.t)));
-      for (let i = 0; i < 25 && fresh.length; i++) {
+      while (fresh.length) {
         const x = fresh.splice(rand(fresh.length), 1)[0];
         addWordHost(x.t, x.c, 'pack', 'Gotowiec 🎁');
       }
@@ -5116,10 +5344,14 @@ function hostApply(m) {
       break;
     }
     case 'fh': {
-      const w = wordById(m.wid);
-      if (!p || !w) return;
-      record(p, w, m.r === 'ok' ? 'ok' : 'pass', 'fh');
-      if (!S.used.includes(w.id)) S.used.push(w.id);
+      if (!S.live.on || S.live.variant !== 'fh' || m.round !== S.live.started ||
+          !p?.on || p.mode !== 'live' || !p.wid || p.wid !== m.wid || p.fhTurn !== m.turn ||
+          !['ok','pass'].includes(m.r) || Date.now() - (S.live.clockStart ?? S.live.started) < p.fhShow) return;
+      const word = wordById(p.wid);
+      if (!word) return;
+      record(p, word, m.r, 'fh');
+      p.wid = null;
+      drawFor(p);
       break;
     }
     case 'enter': {
@@ -5132,11 +5364,6 @@ function hostApply(m) {
           S.live.order.push(p.id);
         }
         ensureTurnOrderIntegrity();
-      } else if (m.mode === 'fh') {
-        freeWord(p);
-        removeFromTurnOrder(p.id);
-        p.mode = 'fh';
-        checkLiveEmpty();
       }
       break;
     }
@@ -5211,17 +5438,31 @@ function hostOnly() {
   return true;
 }
 
+function beginRoomRound(variant) {
+  if (!net.amHost || !S || S.live.on) return;
+  const active = players().filter(p => p.on && p.mode !== 'fh');
+  const blocked = S.rules.noOwn && active.find(p => S.words.every(w => w.by === p.id));
+  if (S.words.length < active.length || blocked) {
+    toast(blocked && S.words.length
+      ? 'Brakuje hasła od innej osoby dla gracza ' + blocked.nick + '. Dodajcie hasła lub paczkę.'
+      : 'Dodajcie co najmniej po jednym haśle na gracza.', 'warn', 4000);
+    $('#pool-input').focus();
+    return;
+  }
+  hostStartLive(variant);
+}
+
 function hostStartLive(variant = 'live') {
   if (!hostOnly()) return;
-  const modeVariant = variant === 'discord' ? 'discord' : 'live';
+  const modeVariant = ['discord', 'fh'].includes(variant) ? variant : 'live';
   if (!S.words.length) {
-    toast('Worek jest pusty — dorzuć hasła albo kliknij +25 gotowych!', 'warn', 3200);
+    toast('Worek jest pusty — dorzuć hasła albo kliknij +15 gotowych!', 'warn', 3200);
     ui.tab = 'words';
     render();
     return;
   }
   const cfg = {
-    randomOrder: modeVariant === 'discord' || !!S.rules.liveRandomOrder,
+    randomOrder: modeVariant === 'discord' || (modeVariant === 'live' && !!S.rules.liveRandomOrder),
     confirmTurn: modeVariant === 'live' && !!(S.rules.liveRandomOrder && S.rules.liveConfirmTurn)
   };
   const base = {};
@@ -5256,21 +5497,14 @@ function hostStartLive(variant = 'live') {
   net.lastTurnId = null;
   ui.discordView = modeVariant === 'discord';
   ui.discordVariantSyncAt = S.live.started;
-  ui.devicePickedAt = modeVariant === 'discord' ? S.live.started : 0;
   fillMissing();
-  hostPublish();
-  if (modeVariant === 'discord') {
-    toast('🎥 Tryb Discord wystartował! Włącz kamerkę w grze, a rozmawiaj na Discordzie.', 'ok', 3000);
-  } else {
-    showRoundIntro('EKIPA LIVE!', cfg.randomOrder ? 'Kolejność wylosowana' : 'Runda startuje');
-    toast(
-      cfg.randomOrder
-        ? '🎲 Ekipa Live — kolejność wylosowana!'
-        : '🎮 Ekipa Live wystartowała!',
-      'ok',
-      2800
-    );
+  if (modeVariant === 'fh') {
+    for (const id of liveIds) S.players[id].fhShow = 3000;
+    hostPublish();
+    return;
   }
+  hostPublish();
+  if (modeVariant === 'discord') toast('Rozmawiacie na Discordzie. Kamerka jest opcjonalna.', 'ok', 1800);
   if (liveIds.length < 2) {
     toast('Podaj znajomym kod ' + net.code + ' — hasła pojawią się tu na żywo.', 'info', 3000);
   }
@@ -5327,151 +5561,90 @@ window.addEventListener('resize', () => { if (net.joined) renderLive(); });
 /* ============================================================================
    TRYB KLASYCZNY: NA CZOLE (TYLKO BEZ LIMITU CZASU ∞)
    ============================================================================ */
-const fh = { on: false, stage: 'setup', dur: 0, word: null, seen: new Set(), results: [], lock: false, startAt: 0, streak: 0, best: 0, idx: 0 };
-function fhOpen() { fh.on = true; fh.stage = 'setup'; fh.dur = 0; fh.results = []; fh.streak = 0; fh.seen = new Set(); renderFh(); }
-function fhRemaining() {
-  if (!S) return 0;
-  const assigned = new Set(Object.values(S.players).map(x => x.wid).filter(Boolean));
-  return S.words.filter(w => !fh.seen.has(w.id) && !assigned.has(w.id) && !(S.rules.noOwn && w.by === pid)).length;
-}
-function fhPick() {
-  const assigned = new Set(Object.values(S.players).map(x => x.wid).filter(Boolean));
-  const cand = S.words.filter(w => !fh.seen.has(w.id) && !assigned.has(w.id) && !(S.rules.noOwn && w.by === pid));
-  if (!cand.length) return null;
-  const used = new Set(S.used);
-  const fresh = cand.filter(w => !used.has(w.id));
-  const pool = fresh.length ? fresh : cand;
-  const w = pool[rand(pool.length)];
-  fh.seen.add(w.id);
-  return w;
-}
-async function fhGo() {
-  if (!S.words.length) { toast('Worek jest pusty — dorzućcie hasła!', 'warn'); return; }
-  fh.seen = new Set(); fh.results = []; fh.lock = false; fh.dur = 0;
-  fh.streak = 0; fh.best = 0; fh.idx = 0;
-  act('enter', { mode: 'fh' });
-  if (S.players[pid]) S.players[pid].mode = 'fh';
-  keepAwake(true);
-  fh.stage = 'count';
-  for (let i = 3; i > 0; i--) {
-    if (!fh.on || fh.stage !== 'count') return;
-    fh.n = i; renderFh(); sfx('count', i); await sleep(850);
-  }
-  if (!fh.on || fh.stage !== 'count') return;
-  sfx('go'); fh.stage = 'play'; fh.startAt = Date.now(); fh.word = fhPick();
-  if (!fh.word) { fhFinish('Brak wolnych haseł dla Ciebie — dorzućcie nowe!'); return; }
-  fh.idx = 1;
-  renderFh();
-}
-function fhRes(r) {
-  if (fh.stage !== 'play' || !fh.word || fh.lock) return;
-  fh.lock = true;
-  act('fh', { wid: fh.word.id, r });
-  fh.results.push({ t: fh.word.t, r });
-  if (r === 'ok') { fh.streak++; fh.best = Math.max(fh.best, fh.streak); } else fh.streak = 0;
-  sfx(r === 'ok' ? 'ok' : 'pass');
-  const card = $('#fh-card');
-  if (card) {
-    card.classList.add(r === 'ok' ? 'ok' : 'no');
-    card.insertAdjacentHTML('beforeend', `<div class="stamp ${r === 'ok' ? 'ok' : 'no'}">${r === 'ok' ? 'SIADŁO!' : 'PAS'}</div>`);
-  }
-  if (r === 'ok') burstFrom(document.querySelector('[data-act="fhRes"][data-r="ok"]'), ['#3cf0a5', '#ffc23d', '#ffffff', '#22d3ee']);
-  const sc = $('#fh-score');
-  if (sc) {
-    sc.textContent = fhScore() + ' pkt';
-    sc.classList.remove('score-up', 'score-down');
-    void sc.offsetWidth;
-    sc.classList.add(r === 'ok' ? 'score-up' : 'score-down');
-  }
-  setTimeout(() => {
-    if (fh.stage !== 'play') return;
-    fh.word = fhPick(); fh.lock = false;
-    if (!fh.word) { fhFinish('Koniec haseł w worku!'); return; }
-    fh.idx++;
-    renderFh();
-  }, RM.matches ? 350 : 760);
-}
-function fhScore() { return fh.results.reduce((s, x) => s + (x.r === 'ok' ? 1 : (S && S.rules.passMinus ? -1 : 0)), 0); }
-function fhFinish(msg) {
-  fh.stage = 'done'; fh.msg = msg || ''; sfx('end');
-  act('exit'); if (S && S.players[pid]) S.players[pid].mode = 'lobby';
-  keepAwake(false); renderFh();
-  if (fh.results.some(x => x.r === 'ok')) { confetti(false); setTimeout(() => { if (fh.stage === 'done') sfx('win'); }, 650); }
-}
-function fhStop(silent) {
-  const was = fh.on && (fh.stage === 'play' || fh.stage === 'count');
-  fh.on = false; fh.stage = 'setup';
-  if (was && !silent && S) { act('exit'); if (S.players[pid]) S.players[pid].mode = 'lobby'; }
-  keepAwake(false); renderFh();
+const fh = { on: false, timer: null, pending: null, key: '', tick: 0 };
+function fhStop() {
+  clearTimeout(fh.timer);
+  fh.on = false;
+  fh.pending = null;
+  fh.key = '';
+  $('#scr-fh').classList.add('hidden');
+  $('#scr-fh').replaceChildren();
+  keepAwake(false);
 }
 function renderFh() {
+  clearTimeout(fh.timer);
   const el = $('#scr-fh');
-  if (!fh.on) { el.classList.add('hidden'); el.innerHTML = ''; return; }
-  el.classList.remove('hidden');
-  const top = (mid, right = '') => `<div class="ov-top"><button class="btn btn-no btn-sm" data-act="fhExit" title="Wyjdź do lobby"><i class="fa-solid fa-arrow-left"></i><span class="lbl-txt"> Do lobby</span></button><div class="ov-title">${mid}</div>${right}</div>`;
-  const meP = (S && S.players[pid]) || { id: pid, av: profile.av, nick: profile.nick };
-  const playerBox = (label) => `<div class="fh-player">${avHTML(meP)}<div style="text-align:left"><small>${label}</small><b>${esc(profile.nick || meP.nick || 'Gracz')}</b></div></div>`;
-  if (fh.stage === 'setup') {
-    const left = fhRemaining();
-    el.innerHTML = top('Na czole <small>tryb klasyczny</small>') + `<div class="fh-center">
-      <div class="big-ico">📱</div>
-      ${playerBox('Na czole gra')}
-      <h2>Telefon na czoło!</h2>
-      <p><b>Bez limitu czasu — grajcie ile chcecie!</b><br>Odwróć ekran w stronę ekipy. Znajomi podpowiadają, a Ty zgadujesz i klikacie SIADŁO albo PAS.</p>
-      <div class="row wrap" style="justify-content:center">
-        <span class="chip cyan" style="font-size:13px;padding:6px 14px">∞ Bez limitu czasu</span>
-        <span class="chip ${left ? 'lime' : 'red'}" style="font-size:13px;padding:6px 14px">🎯 ${left} haseł czeka</span>
-      </div>
-      <button class="btn btn-go btn-xl cta-pulse" data-act="fhGo" style="min-width:230px" ${left ? '' : 'disabled'}>START ▶</button>
-    </div>`;
-  } else if (fh.stage === 'count') {
-    el.innerHTML = top('Przyłóż do czoła!') + `<div class="fh-center">
-      ${playerBox('Przygotuj się')}
-      <p class="kicker" style="color:var(--amber)">NIE PODGLĄDAJ EKRANU!</p>
-      <div class="ring-wrap"><span class="cd-ring"></span><div class="count-num">${fh.n}</div></div>
-    </div>`;
-  } else if (fh.stage === 'play') {
-    const w = fh.word;
-    const left = fhRemaining();
-    el.innerHTML = top(`<span id="fh-clock" class="fh-clock">⏱ ${fmtClock(Date.now() - fh.startAt)}</span>`, `<span id="fh-score" class="score-pill">${fhScore()} pkt</span>`) +
-      `<div class="fh-meta">
-        <span class="chip vio">${esc(meP.av || '😎')} Na czole: <b style="color:#fff">${esc(profile.nick)}</b></span>
-        <span class="chip amber">Hasło #${fh.idx}</span>
-        <span class="chip cyan">🎯 W kolejce: ${left}</span>
-      </div>
-      <div class="fh-stage">
-        ${fh.streak >= 2 ? `<span class="streak">🔥 x${fh.streak}</span>` : ''}
-        <div id="fh-card" class="fh-card"><span class="chip">${esc(w.c)}</span><div class="fh-word">${esc(w.t)}</div><div class="muted" style="font-size:13px;font-weight:700">✍️ wymyślił(a): ${esc(w.byN)}</div></div>
-      </div>
-      <div class="fh-btns"><button class="btn btn-no" data-act="fhRes" data-r="pass">👎 PAS</button><button class="btn btn-go" data-act="fhRes" data-r="ok">🔥 SIADŁO!</button></div>`;
-  } else {
-    const ok = fh.results.filter(x => x.r === 'ok').length;
-    const time = fh.startAt ? fmtClock(Date.now() - fh.startAt) : '00:00';
-    el.innerHTML = top('Koniec rundy') + `<div class="fh-center">
-      <div class="kicker" style="color:var(--amber)">Koniec rundy • ${esc(profile.nick)}</div>
-      ${fh.msg ? `<p>${esc(fh.msg)}</p>` : ''}
-      <div class="big-score">${fhScore()} pkt</div>
-      <div class="row wrap" style="justify-content:center">
-        <span class="chip lime">🔥 ${ok} siadło</span>
-        <span class="chip red">👎 ${fh.results.length - ok} pas</span>
-        <span class="chip amber">⚡ seria ${fh.best}</span>
-        <span class="chip cyan">⏱ ${time}</span>
-      </div>
-      <div class="card fh-res-list">${fh.results.length ? fh.results.map((x, i) => `<div class="fh-res-row" style="--i:${Math.min(i, 20)}">${x.r === 'ok' ? '🔥' : '👎'} <span style="font-weight:700">${esc(x.t)}</span></div>`).join('') : '<div class="empty">Brak haseł w tej rundzie</div>'}</div>
-      <div class="row wrap" style="justify-content:center"><button class="btn btn-ghost" data-act="fhExit">Wróć do lobby</button><button class="btn btn-go" data-act="fhAgain">Jeszcze raz ▶</button></div>
-    </div>`;
+  const me = S.players[pid];
+  if (!fh.on) {
+    fh.on = true;
+    el.classList.remove('hidden');
+    keepAwake(true);
   }
+  const pending = fh.pending;
+  if (pending && (pending.turn !== me.fhTurn || pending.round !== S.live.started ||
+      pending.wid !== me.wid || performance.now() - pending.at > 4500)) fh.pending = null;
+  const left = Math.max(0, (me.fhShow || 0) - elapsedRound());
+  const word = wordById(me.wid);
+  const stage = fh.pending ? 'sending' : !word ? 'empty' : left > 0 ? 'count' : 'play';
+  const key = [S.live.started, me.fhTurn, me.wid, me.score, stage, net.amHost, net.connected].join('/');
+  if (key !== fh.key) {
+    fh.key = key;
+    fh.tick = 0;
+    const bar = '<div class="ov-top"><button class="btn btn-ghost btn-sm" data-act="exitLive">Lobby</button>' +
+      '<div class="ov-title">' + esc(me.nick) + ' · ' + me.score + ' pkt</div>' +
+      (net.amHost ? '<button class="btn btn-no btn-sm" data-act="endLive">Koniec</button>' : '') + '</div>';
+    let content;
+    if (stage === 'play') {
+      content = '<div class="fh-stage"><div class="fh-card"><div class="fh-word">' + esc(word.t) + '</div></div></div>' +
+        '<div class="fh-btns"><button class="btn btn-no" data-act="fhRes" data-r="pass">✕ Nie</button>' +
+        '<button class="btn mint" data-act="fhRes" data-r="ok">✓ Tak</button></div>';
+      if (net.connected) sfx('go');
+    } else if (stage === 'empty') {
+      content = '<div class="fh-center"><h2>Brakuje hasła</h2><p>Poproś ekipę o nowe hasła albo dorzuć paczkę.</p>' +
+        '<button class="btn btn-pri" data-act="pack">Dodaj paczkę</button><button class="btn btn-dark" data-act="quickAdd">Dodaj hasło</button></div>';
+    } else {
+      content = '<div class="fh-center"><h2>Przyłóż telefon do czoła</h2>' +
+        '<div class="count-num" id="fh-tick" aria-live="polite">3</div><p>Skieruj ekran do znajomych</p></div>';
+    }
+    el.innerHTML = bar + (net.connected ? content : '<div class="fh-center"><h2>Przywracam połączenie…</h2></div>');
+    el.scrollTop = 0;
+  }
+  if (stage === 'count' && net.connected) {
+    const tick = Math.ceil(left / 1000);
+    if (tick !== fh.tick) {
+      fh.tick = tick;
+      const counter = $('#fh-tick');
+      counter.textContent = tick;
+      if (!RM.matches && counter.animate) counter.animate([
+        { transform:'scale(.7)', opacity:.45 }, { transform:'scale(1.09)', offset:.65 }, { transform:'scale(1)', opacity:1 }
+      ], {duration:280,easing:'ease-out'});
+      sfx('count', tick);
+    }
+    fh.timer = setTimeout(renderLive, Math.max(12, left - (tick - 1) * 1000 + 1));
+  } else if (fh.pending) {
+    fh.timer = setTimeout(renderLive, Math.max(50, 4550 - (performance.now() - fh.pending.at)));
+  }
+}
+function fhRes(r) {
+  const me = S?.players[pid];
+  if (!fh.on || fh.pending || !net.connected || !me?.wid || S.live.variant !== 'fh' ||
+      elapsedRound() < me.fhShow) return;
+  const card = { round: S.live.started, wid: me.wid, turn: me.fhTurn };
+  fh.pending = { ...card, at: performance.now() };
+  if (!RM.matches && r === 'ok') burstFrom($('#scr-fh [data-r="ok"]'), ['#58f4cc','#9a88ff','#ffe295']);
+  act('fh', { ...card, r });
+  haptic(25);
+  sfx(r === 'ok' ? 'ok' : 'pass');
+  renderFh();
 }
 
 /* ============================================================================
    RENDEROWANIE INTERFEJSU
    ============================================================================ */
 function scheduleRender() {
-  if (ui.renderQ) return;
+  if (ui.renderQ || document.hidden) return;
   ui.renderQ = true;
-  const run = () => { if (!ui.renderQ) return; ui.renderQ = false; render(); };
-  requestAnimationFrame(run);
-  setTimeout(run, 70);
+  requestAnimationFrame(() => { ui.renderQ = false; render(); });
 }
 
 function avatarValue(p) {
@@ -5582,26 +5755,14 @@ function render() {
     if (da) da.classList.toggle('hidden', !net.amHost);
   }
 
-  if (S.live && S.live.on && S.live.started && S.live.started > net.liveNotifiedAt) {
+  if (S.live && S.live.on && S.live.variant !== 'fh' && S.live.started && S.live.started !== net.liveNotifiedAt) {
     net.liveNotifiedAt = S.live.started;
     const isDc = S.live.variant === 'discord';
     if (ui.discordVariantSyncAt !== S.live.started) {
       ui.discordVariantSyncAt = S.live.started;
       ui.discordView = isDc;
-      if (isDc) ui.devicePickedAt = S.live.started;
     }
-    if (!isDc && Math.abs(Date.now() - S.live.started) < 10000) {
-      showRoundIntro('EKIPA LIVE!', 'Runda startuje');
-    }
-    toast(
-      isDc
-        ? '🎥 Tryb Discord wystartował! Włącz kamerkę lub graj z awatarem.'
-        : (S.live.settings && S.live.settings.randomOrder
-          ? '🎲 Ekipa Live wystartowała (z kolejką)! Wybierz Tel lub PC.'
-          : '🎮 Ekipa Live wystartowała! Wybierz Tel lub PC.'),
-      'ok',
-      3200
-    );
+    if (isDc) toast('Tryb Discord · kamerka jest opcjonalna.', 'ok', 1600);
   }
 
   computeScoreFx();
@@ -5616,17 +5777,20 @@ function render() {
   $('#cnt-words').textContent = S.words.length;
   const dockCnt = $('#dock-cnt-words');
   if (dockCnt) dockCnt.textContent = S.words.length;
-  if (ui.tab === 'lobby') renderLobby();
-  if (ui.tab === 'words') renderWords();
-  if (ui.tab === 'rank') renderRank();
-  if (ui.tab === 'admin' && net.amHost) renderAdmin();
+  const inRound = S.live.on && S.players[pid]?.mode === 'live' && Date.now() >= net.liveExitPendingUntil;
+  if (ui.tab === 'lobby' && !inRound) renderLobby();
+  if (ui.tab === 'words' && !inRound) renderWords();
+  if (ui.tab === 'rank' && !inRound) renderRank();
+  if (ui.tab === 'admin' && net.amHost && !inRound) renderAdmin();
   announceHistory(); // 1.1: przed renderLive, żeby odkryte hasło i błysk kart były widoczne od razu
   renderLive();
+  updateRoundClock();
   renderSummary();
 }
 
 function renderHeader() {
   if (!S) return;
+  $('#connection-state').classList.toggle('hidden', net.connected || !net.joined);
   const me = S.players[pid] || { id: pid, av: profile.av };
   updateAvatarEl($('#hdr-av'), me);
   $('#hdr-code').textContent = net.code;
@@ -5653,8 +5817,8 @@ function renderLobby() {
   $('#lobby-guess-cancel').classList.toggle('hidden', !(net.amHost && S.live.guessing));
   if (S.live.on && !meInLive) {
     $('#live-banner-ico').textContent = isDcActive ? '🎥' : '🎮';
-    $('#live-banner-title').textContent = isDcActive ? 'Tryb Discord aktywny!' : 'Ekipa Live aktywna!';
-    $('#live-banner-desc').textContent = isDcActive
+    $('#live-banner-title').textContent = S.live.variant === 'fh' ? 'Trwa Czółko' : isDcActive ? 'Tryb Discord aktywny!' : 'Ekipa Live aktywna!';
+    $('#live-banner-desc').textContent = S.live.variant === 'fh' ? 'Przygotuj telefon i dołącz do gry.' : isDcActive
       ? 'Ekipa siedzi już na kafelkach 16:9 — dołącz z kamerką lub awatarem!'
       : 'Gracze mają już wylosowane hasła — dołącz i wybierz swój widok (Tel / PC).';
     $('#live-banner-btn').dataset.act = panelState.bannerAction;
@@ -5699,29 +5863,41 @@ function renderLobby() {
   if (S.live.on) {
     cta = `<button class="btn btn-go btn-xl btn-block" data-act="joinLive"><i class="fa-solid fa-play"></i> ${meInLive ? 'Wróć do Ekipa Live' : 'Dołącz do Ekipa Live'}</button>`;
   } else if (net.amHost) {
-    cta = `<button class="btn btn-amber btn-xl btn-block cta-pulse" data-act="startLive"><i class="fa-solid fa-play"></i> START EKIPA LIVE</button>`;
+    cta = `<button class="btn btn-amber btn-xl btn-block cta-pulse" data-act="startLive"><i class="fa-solid fa-play"></i> Graj w Live</button>`;
   } else {
     cta = `<button class="btn btn-dark btn-block" disabled>⏳ Czekamy na Hosta (${esc(host ? host.nick : '?')})</button>`;
   }
-  updateHTML($('#live-cta'), cta);
+  const activeName = isDiscordRound ? 'Discord' : S.live.variant === 'fh' ? 'Czółko' : 'Live';
+  const resumeCta = '<button class="btn btn-pri btn-block" data-act="' + (isDiscordRound ? 'joinDiscord' : 'joinLive') + '">Dołącz · ' + activeName + '</button>';
+  updateHTML($('#live-cta'), S.live.on ? resumeCta : cta);
+  updateHTML($('#fh-cta'), S.live.on ? resumeCta : net.amHost
+    ? '<button class="btn mint btn-xl btn-block" data-act="startFh">Graj w Czółko</button>' : cta);
 
   let dcCta = '';
   if (S.live.on) {
     dcCta = `<button class="btn btn-go btn-xl btn-block" data-act="joinDiscord"><i class="fa-solid fa-video"></i> ${isDiscordRound ? (meInLive ? 'Wróć do Trybu Discord' : 'Dołącz do Trybu Discord') : 'Otwórz w Trybie Discord 🎥'}</button>`;
   } else if (net.amHost) {
-    dcCta = `<button class="btn btn-pri btn-xl btn-block cta-pulse" data-act="startDiscord"><i class="fa-solid fa-video"></i> START TRYB DISCORD</button>`;
+    dcCta = `<button class="btn btn-pri btn-xl btn-block cta-pulse" data-act="startDiscord"><i class="fa-solid fa-video"></i> Rozpocznij rundę</button>`;
   } else {
     dcCta = `<button class="btn btn-dark btn-block" disabled>⏳ Czekamy na Hosta (${esc(host ? host.nick : '?')})</button>`;
   }
+  $('#voice-help').textContent = net.transport === 'local'
+    ? 'Tryb lokalny działa tylko w kartach tej przeglądarki. Aby grać przez internet, połącz się ponownie.'
+    : 'Wejdźcie na kanał głosowy. Każdy otwiera grę u siebie. Kamera jest opcjonalna.';
+  $('#pool-count').textContent = 'W puli · ' + S.words.length;
+  const keys = new Set(S.words.map(item => norm(item.t)));
+  const missing = PACK.filter(w => !keys.has(norm(w.t))).length;
+  $('#pool-pack').disabled = !missing;
+  $('#pool-pack').textContent = missing ? '+ ' + missing + ' z paczki' : 'Paczka dodana';
   const dcCtaEl = $('#discord-cta');
-  if (dcCtaEl) updateHTML(dcCtaEl, dcCta);
+  if (dcCtaEl) updateHTML(dcCtaEl, S.live.on ? resumeCta : dcCta);
 
   const cards = list.map(p => {
     const isMeExitingLive = p.id === pid && now < net.liveExitPendingUntil;
     const displayMode = isMeExitingLive ? 'lobby' : p.mode;
     const status = !p.on ? '<span class="chip gray">offline</span>'
-      : displayMode === 'live' ? `<span class="chip lime">${isDiscordRound ? 'w Trybie Discord' : 'w Ekipa Live'}</span>`
-      : displayMode === 'fh' ? '<span class="chip amber">na czole</span>'
+      : displayMode === 'live' ? `<span class="chip lime">${activeName}</span>`
+      : displayMode === 'fh' ? '<span class="chip amber">Czółko</span>'
       : '<span class="chip">lobby</span>';
     const isHost = p.id === S.hostId;
     const enterCls = (net.newlyJoined[p.id] && now < net.newlyJoined[p.id]) ? 'p-enter' : '';
@@ -5811,8 +5987,8 @@ function renderWords() {
   const ws = filterWordsList(S.words.slice().reverse(), used, ui.wordFilter, ui.wordSearch, pid, ui.spoiler);
   const emptyMsg = S.words.length
     ? '<div class="empty">Brak haseł pasujących do filtra lub wyszukiwania 🔍</div>'
-    : '<div class="empty">Worek pusty 🫙<br>Wpiszcie własne hasła albo dorzućcie +25 gotowych haseł!</div>';
-  $('#wlist').innerHTML = ws.length ? ws.map(w => {
+    : '<div class="empty">Worek pusty 🫙<br>Wpiszcie własne hasła albo dorzućcie +15 gotowych haseł!</div>';
+  updateHTML($('#wlist'), ws.length ? ws.map(w => {
     const mine = w.by === pid;
     const show = mine || ui.spoiler;
     return `<div class="witem">
@@ -5822,7 +5998,7 @@ function renderWords() {
       <span class="wb">${mine ? 'Ty' : esc(w.byN)}</span>
       ${mine || net.amHost ? `<button class="x" data-act="delW" data-id="${esc(w.id)}" title="Usuń"><i class="fa-solid fa-xmark"></i></button>` : ''}
     </div>`;
-  }).join('') : emptyMsg;
+  }).join('') : emptyMsg);
 }
 
 function renderRank() {
@@ -5941,6 +6117,7 @@ function shouldBePolitePeer(myId, peerId) {
 
 const dc = {
   active: false,
+  cameraRequest: 0,
   camOn: false,
   localCamStream: null,
   selectedCamId: '',
@@ -6189,6 +6366,7 @@ function dcUpdateControlButtons() {
 }
 
 function dcStopCam(broadcast = true) {
+  dc.cameraRequest++;
   if (dc.localCamStream) {
     try { dc.localCamStream.getTracks().forEach(t => t.stop()); } catch {}
     dc.localCamStream = null;
@@ -6220,18 +6398,22 @@ async function dcToggleCam(deviceIdOverride = '') {
     dcStopCam(false);
     return;
   }
+  if (!dc.active) return;
+  const request = ++dc.cameraRequest;
   const devId = deviceIdOverride || dc.selectedCamId;
   const videoCfg = Object.assign({}, DC_VIDEO_CONSTRAINTS, devId ? { deviceId: { exact: devId } } : { facingMode: 'user' });
   let stream = null;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: videoCfg, audio: false });
   } catch (err) {
+    if (request !== dc.cameraRequest) return;
     if (err && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')) {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: DC_VIDEO_CONSTRAINTS, audio: false });
       } catch (err2) { err = err2; }
     }
     if (!stream) {
+      if (request !== dc.cameraRequest) return;
       const name = err && err.name ? err.name : '';
       let msg = 'Nie udało się uruchomić kamerki — wyświetlany jest Twój awatar.';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
@@ -6247,6 +6429,10 @@ async function dcToggleCam(deviceIdOverride = '') {
     }
   }
 
+  if (request !== dc.cameraRequest || !dc.active) {
+    stream.getTracks().forEach(track => track.stop());
+    return;
+  }
   const prevStream = dc.localCamStream;
   dc.localCamStream = stream;
   dc.camOn = true;
@@ -6262,6 +6448,7 @@ async function dcToggleCam(deviceIdOverride = '') {
     try { prevStream.getTracks().forEach(t => t.stop()); } catch {}
   }
   await dcRefreshCamDevices();
+  if (dc.localCamStream !== stream || !dc.active) return;
   dcUpdateControlButtons();
   dcAttachStreamToTile(pid, stream);
   dcConnectPeersForMyCam();
@@ -6359,9 +6546,60 @@ function discordDrawFrame(draw, elapsed) {
   return { id: draw.ids[index], nextAt: DC_DRAW_STOPS[step] };
 }
 
+// Czas hosta jest wspólny dla animacji i zegara rundy.
+// performance.now() nie przeskakuje przy korekcie czasu systemowego telefonu.
+function sampleRoomClock(previous, hostTime, sent, received) {
+  const rtt = received - sent;
+  if (!Number.isFinite(hostTime) || !Number.isFinite(rtt) || rtt < 0 || rtt > 2400) return previous;
+  if (previous && received - previous.at < 28000 && previous.rtt < rtt) return previous;
+  return { at: received, hostTime: hostTime + rtt / 2, rtt };
+}
+function syncClock(reset = false) {
+  if (reset) { net.clock = null; net.clockProbe = null; }
+  if (!S || net.amHost || net.leaving || !net.joined || !net.connected) return;
+  const id = rid('t');
+  net.clockProbe = { id, sent: performance.now(), host: S.hostId, gen: S.gen, epoch: S.hostEpoch };
+  pub('act', { t: 'clockPing', from: pid, id, gen: S.gen });
+}
+function clockMessage(m) {
+  if (!S || !net.joined || m.gen !== S.gen || net.leaving) return;
+  if (m.t === 'clockPing') {
+    if (net.amHost && S.players[m.from] && typeof m.id === 'string' && m.id.length <= 48) {
+      pub('act', { t: 'clockPong', from: pid, to: m.from, id: m.id, gen: S.gen, ts: Date.now() });
+    }
+    return;
+  }
+  const probe = net.clockProbe;
+  if (!probe || m.to !== pid || m.id !== probe.id || m.from !== S.hostId ||
+      probe.host !== S.hostId || probe.gen !== S.gen || probe.epoch !== S.hostEpoch) return;
+  net.clockProbe = null;
+  net.clock = sampleRoomClock(net.clock, m.ts, probe.sent, performance.now());
+  if (net.clock && S.live.on) { updateRoundClock(); scheduleRender(); }
+}
+function roomNow() {
+  if (net.amHost) return Date.now();
+  const clock = net.clock;
+  if (clock) return Math.max(S.ts, clock.hostTime + performance.now() - clock.at);
+  return S.ts + Math.max(0, performance.now() - (net.receivedAt ?? performance.now()));
+}
+function elapsedRound() {
+  return Math.max(0, roomNow() - (S.live.clockStart ?? S.live.started));
+}
+function updateRoundClock() {
+  clearTimeout(net.roundTimer);
+  if (!net.joined || !S?.live?.on || document.hidden || S.live.variant === 'fh') return;
+  const elapsed = elapsedRound();
+  net.roundTimer = setTimeout(updateRoundClock, 1005 - elapsed % 1000);
+  const value = '⏱ ' + fmtClock(elapsed);
+  for (const id of ['#live-clock', '#dc-clock']) {
+    const clock = $(id);
+    if (clock && clock.textContent !== value) clock.textContent = value;
+  }
+}
+
 function dcPhaseClock(event, old, now) {
   // S.ts i startedAt pochodzą z tego samego zegara Hosta.
-  const elapsed = Math.max(0, ((net.amHost ? now : S.ts) || event.startedAt) - event.startedAt);
+  const elapsed = Math.max(0, ((net.amHost ? now : roomNow()) || event.startedAt) - event.startedAt);
   const start = performance.now() - elapsed;
   return { id: event.id, start: old?.id === event.id ? Math.min(old.start, start) : start };
 }
@@ -6559,7 +6797,7 @@ function renderDiscord(inGame) {
   $('#dc-sub').textContent = `KOD ${net.code} • ${inGame.length} w grze${lobbyN ? ` • ${lobbyN} w lobby` : ''}`;
   $('#dc-end').classList.toggle('hidden', !net.amHost);
   const dcc = $('#dc-clock');
-  if (dcc) dcc.textContent = '⏱ ' + fmtClock(now - (S.live.started || now));
+  if (dcc) dcc.textContent = '⏱ ' + fmtClock(elapsedRound());
 
   const lastRev = $('#dc-last-rev');
   if (lastRev) {
@@ -6763,7 +7001,10 @@ function renderLive() {
   const me = S.players[pid];
   const now = Date.now();
   const exitingLocally = now < net.liveExitPendingUntil;
-  const showAny = !!(S.live.on && me && me.mode === 'live' && !exitingLocally) && !fh.on;
+  const playing = !!(S.live.on && me && me.mode === 'live' && !exitingLocally);
+  const forehead = playing && S.live.variant === 'fh';
+  if (!forehead && fh.on) fhStop();
+  const showAny = playing && !forehead;
   renderLiveGuess(showAny, me);
   const miss = S.live.lastGuessMiss;
   if (showAny && miss && miss.startedAt !== net.guessMissSeen) {
@@ -6777,14 +7018,13 @@ function renderLive() {
   if (showAny && ui.discordVariantSyncAt !== S.live.started) {
     ui.discordVariantSyncAt = S.live.started;
     ui.discordView = S.live.variant === 'discord';
-    if (ui.discordView) ui.devicePickedAt = S.live.started;
   }
 
   const showDiscord = showAny && ui.discordView;
   const show = showAny && !showDiscord;
   const el = $('#scr-live');
   const dcEl = $('#scr-discord');
-  const devPicker = $('#device-picker');
+
   const wasHidden = el.classList.contains('hidden');
 
   if (!showDiscord && dc.active) {
@@ -6797,8 +7037,11 @@ function renderLive() {
 
   el.classList.toggle('hidden', !show);
 
+  if (forehead) {
+    renderFh();
+    return;
+  }
   if (showDiscord) {
-    devPicker.classList.add('hidden');
     const inGame = players().filter(p => p.mode === 'live');
     renderDiscord(inGame);
     for (const p of Object.values(S.players)) net.prevWid[p.id] = p.wid;
@@ -6808,25 +7051,11 @@ function renderLive() {
   if (!show) {
     net.liveSeen = null;
     net.liveGhosts = {};
-    devPicker.classList.add('hidden');
     if (!wasHidden) keepAwake(false);
     refreshActionConfirmation();
     return;
   }
   if (wasHidden) keepAwake(true);
-
-  const needDevicePick = ui.devicePickedAt !== S.live.started;
-  devPicker.classList.toggle('hidden', !needDevicePick);
-  if (needDevicePick) {
-    const infoEl = $('#dev-picker-order-info');
-    if (S.live.settings && S.live.settings.randomOrder) {
-      infoEl.classList.remove('hidden');
-      infoEl.innerHTML = `<span class="chip amber">🎲 Kolejność tur została wylosowana${S.live.settings.confirmTurn ? ' • z potwierdzaniem tury' : ''}</span>`;
-    } else {
-      infoEl.classList.add('hidden');
-      infoEl.innerHTML = '';
-    }
-  }
 
   const pcActive = isPcLayoutActive();
   const shell = $('#live-shell');
@@ -6912,7 +7141,7 @@ function renderLive() {
   $('#live-stats').innerHTML = `
     <div class="lst l1"><span>W grze</span><b>👥 ${inGame.length}</b></div>
     <div class="lst l2"><span>Siadło w rundzie</span><b>🔥 ${okRound}</b></div>
-    <div class="lst l3"><span>Czas rundy</span><b id="live-clock">⏱ ${fmtClock(now - started)}</b></div>
+    <div class="lst l3"><span>Czas rundy</span><b id="live-clock">⏱ ${fmtClock(elapsedRound())}</b></div>
     <div class="lst l4"><span>Lider rundy</span><b>${leader ? `🏆 ${esc(leader.nick)} +${best}` : '—'}</b></div>`;
 
   /* 1.1 — animacje wejścia / wyjścia kart graczy */
@@ -7052,6 +7281,16 @@ function renderLive() {
 
 function renderSummary() {
   const el = $('#scr-sum');
+  if (S.live.on && S.summary) {
+    net.summarySeen = S.summary.ts;
+    if (!el.classList.contains('hidden')) {
+      sumTimers.forEach(clearTimeout);
+      sumTimers = [];
+      stopConfetti();
+      el.classList.add('hidden');
+    }
+    return;
+  }
   if (!S.summary || S.summary.ts <= net.summarySeen) { el.classList.add('hidden'); return; }
   if (!el.classList.contains('hidden')) return;
 
@@ -7212,9 +7451,13 @@ function renderStart() {
 
   // Etapy (1 Profil -> 2 Pokój)
   const hasInvite = Boolean(ui.inviteCode);
-  const isStep2 = !hasInvite && ui.startStep === 2;
+  const profileView = hasInvite || ui.homeView === 'profile';
+  const isStep2 = profileView && !hasInvite && ui.startStep === 2;
+  $('#choose-mode').classList.toggle('hidden', hasInvite || ui.homeView !== 'menu');
+
+  $('.landing').classList.toggle('editing', hasInvite || ui.homeView !== 'menu');
   $('#start-stepper').classList.toggle('hidden', hasInvite);
-  $('#start-step-1').classList.toggle('hidden', isStep2);
+  $('#start-step-1').classList.toggle('hidden', !profileView || isStep2);
   $('#start-step-2').classList.toggle('hidden', !isStep2);
   const ind1 = $('#st-ind-1');
   const ind2 = $('#st-ind-2');
@@ -7243,7 +7486,7 @@ function renderStart() {
   }
   setEnterBusy(net.busy, net.busy ? $('#enter-status').textContent : '');
 
-  const ses = hasInvite ? null : readValidSession(6 * 3600e3);
+  const ses = hasInvite || ui.homeView !== 'menu' ? null : readValidSession(6 * 3600e3);
   const rb = $('#resume-box');
   if (ses) {
     rb.classList.remove('hidden');
@@ -7377,12 +7620,15 @@ $('#nick').addEventListener('keydown', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return;
-  if ($('#scr-start').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
+  if ((!ui.inviteCode && ui.homeView !== 'profile') || $('#scr-start').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
   const tag = document.activeElement && document.activeElement.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
   e.preventDefault();
   if (ui.inviteCode || ui.startStep === 1) submitStartProfile();
   else doEnter();
+});
+$('#pool-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); A.poolAdd(); }
 });
 $('#word-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); A.addWord(); } });
 $('#word-search').addEventListener('input', e => {
@@ -7659,7 +7905,8 @@ const QRGen = (() => {
 
 /* ---------- AKCJE UI ---------- */
 function submitWords(raw, cat) {
-  const parts = String(raw || '').split(/[,\n;]/).map(s => s.replace(/\s+/g, ' ').trim()).filter(s => s.length >= 2).slice(0, 50);
+  const parts = splitPool(raw);
+  if (parts.length > 200) { toast('Dodaj do 200 haseł na raz.', 'warn'); return 0; }
   if (!parts.length) { toast('Wpisz hasło (min. 2 znaki).', 'warn'); return 0; }
   const have = new Set(S.words.map(w => norm(w.t)));
   const list = [];
@@ -7739,7 +7986,32 @@ function refreshActionConfirmation() {
   else stepActionConfirmation(actionConfirmation, null, now);
 }
 
+// Hasła wpisywane osobno albo wklejane jako lista.
+function splitPool(raw) {
+  return String(raw || '').split(/[,;\n]/).map(s => s.replace(/\s+/g,' ').trim().slice(0,60))
+    .filter(s => s.length >= 2 && norm(s));
+}
 const A = {
+  home() {
+    if (net.busy) return;
+    if (ui.inviteCode) { A.dismissInvite(); return; }
+    ui.homeView = 'menu';
+    ui.startStep = 1;
+    renderStart();
+  },
+  openProfile(b) {
+    if (!RM.matches) burstFrom(b.querySelector('.mode-art'), b.dataset.mode === 'local'
+      ? ['#67ffe4','#fff4ba','#23bcff'] : ['#a69bff','#ffb3da','#71cfff']);
+    ui.homeView = 'profile';
+    $('#room-pack').checked = true;
+    ui.lobbyCat = b.dataset.mode === 'local' ? 'local' : 'online';
+    ui.authMode = b.dataset.mode === 'join' ? 'join' : 'create';
+    setStartStep(1, false);
+  },
+  poolAdd() {
+    const input = $('#pool-input');
+    if (submitWords(input.value, CATS[5])) input.value = '';
+  },
   pickFile() { $('#av-file').click(); },
   pickAv(b) {
     profile.av = b.dataset.av;
@@ -7757,6 +8029,7 @@ const A = {
   dismissInvite() {
     if (net.busy) return;
     ui.inviteCode = '';
+    ui.homeView = 'menu';
     ui.authMode = 'create';
     try {
       const url = new URL(location.href);
@@ -7772,6 +8045,10 @@ const A = {
     renderLobby();
   },
   authMode(b) { ui.authMode = b.dataset.m; renderStart(); },
+  async quickRoom() {
+    if (net.busy || ui.inviteCode || !readNick()) return;
+    await enterRoom('create', randCode());
+  },
   rollCode() { $('#code-create').value = randCode(); },
   enter() { doEnter(); },
   resume() {
@@ -7779,6 +8056,7 @@ const A = {
     if (!ses) return;
     if (!profile.nick && !readNick()) return;
     if (!$('#nick').value.trim() && profile.nick) $('#nick').value = profile.nick;
+    ui.homeView = 'profile';
     setPid(ses.pid);
     ui.authMode = 'join';
     ui.startStep = 2;
@@ -7796,7 +8074,7 @@ const A = {
       clearTimeout(v._vt);
       v._vt = setTimeout(() => v.classList.remove('view-in'), 900);
     }
-    $('#scr-room').scrollTo({ top: 0, behavior: RM.matches ? 'auto' : 'smooth' });
+    window.scrollTo({ top: 0, behavior: RM.matches ? 'auto' : 'smooth' });
   },
   appView(b) {
     const v = b.dataset.v === 'phone' ? 'phone' : 'pc';
@@ -7806,27 +8084,11 @@ const A = {
   },
   help() {
     modal(`<h3><i class="fa-solid fa-circle-question" style="color:var(--cyan)"></i> Jak grać w ${APP_NAME}?</h3>
-      <p style="margin-bottom:12px">Zbierz ekipę i podaj im <b>kod pokoju (3–6 znaków)</b> lub kod QR. Każdy wrzuca swoje hasła do wspólnego worka (albo dorzuca +25 gotowych).</p>
-      <div class="col" style="gap:9px;margin-bottom:15px">
-        <div class="cfg-row" style="align-items:flex-start">
-          <div>
-            <b style="display:block;margin-bottom:3px;color:var(--lime)">🤫 Ekipa Live (multiplayer)</b>
-            <small style="display:block;color:var(--mute);line-height:1.4">Każdy dostaje hasło, którego sam NIE widzi — widzą je pozostali! Zadawaj pytania TAK/NIE, rób notatki i zgaduj szybciej niż ekipa.</small>
-          </div>
-        </div>
-        <div class="cfg-row" style="align-items:flex-start">
-          <div>
-            <b style="display:block;margin-bottom:3px;color:var(--amber)">📱 Na czole (na czas)</b>
-            <small style="display:block;color:var(--mute);line-height:1.4">Przyłóż telefon do czoła! Ekipa podpowiada słowami lub gestami. Kliknij zielone (lub pochyl w dół), gdy siądzie, albo czerwone na pas.</small>
-          </div>
-        </div>
-        <div class="cfg-row" style="align-items:flex-start">
-          <div>
-            <b style="display:block;margin-bottom:3px;color:var(--pink)">📱 Widok Telefon / 💻 Komputer</b>
-            <small style="display:block;color:var(--mute);line-height:1.4">Przełącznik u góry dopasowuje układ do apki mobilnej z dolną nawigacją albo szerokiego ekranu PC.</small>
-          </div>
-        </div>
-      </div>
+      <p><b>Obok siebie</b> · Każdy dołącza na swoim telefonie tym samym kodem. Gospodarz wybiera grę dla całej ekipy.</p>
+      <p><b>Discord</b> · Wejdźcie na głosowy i wklejcie zaproszenie na czacie. Każdy otwiera grę u siebie. Kamera jest opcjonalna. Osoba wskazana przez grę zgaduje, pozostali potwierdzają odpowiedź.</p>
+      <p><b>Live</b> · Obok nicków widzisz hasła znajomych. Oni podpowiadają Ci Twoje.</p>
+      <p><b>Czółko</b> · Po odliczaniu każdy pokazuje telefon ekipie, trzymając go przy czole. Po Tak lub Nie masz 3 sekundy na przygotowanie telefonu do kolejnego hasła.</p>
+      <p>W pokojach wpisujcie hasła po przecinku. Domyślnie każdy losuje cudze hasła. Gospodarz może zmienić tę zasadę w zakładce Host.</p>
       <div class="row"><button class="btn btn-pri grow" data-act="modalClose">Jasne, lecimy! 🔥</button></div>`);
   },
   react(b) {
@@ -7871,7 +8133,26 @@ const A = {
     if (el) { el.value = ''; el.focus(); }
     renderWords();
   },
+  async dcInvite() {
+    const message = discordInviteText(location.href, net.code, net.transport);
+    if (!message) return toast('Pokój lokalny działa tylko w tej przeglądarce.', 'warn');
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(message);
+      copied = true;
+    } catch { copied = copyTextFallback(message); }
+    if (!copied) {
+      modal('<h3>Zaproszenie na Discord</h3><textarea class="input" readonly rows="6" id="dc-message">' + esc(message) + '</textarea><button class="btn btn-dark" data-act="modalClose">Zamknij</button>');
+      $('#dc-message').select();
+      return;
+    }
+    toast(message.includes('://') ? 'Wklej zaproszenie na czacie Discorda.' : 'Skopiowano kod bez linku. Znajomi potrzebują własnego dostępu do gry.', 'ok', 4200);
+  },
   invite() {
+    if (net.transport === 'local') {
+      toast('Tryb lokalny. Otwórz grę w drugiej karcie tej przeglądarki i wpisz kod ' + net.code, 'warn', 5000);
+      return;
+    }
     const v = validateRoomCode(net.code);
     if (!v.ok) { toast('Nieprawidłowy kod pokoju.', 'err'); return; }
     const validCode = v.code;
@@ -7888,6 +8169,7 @@ const A = {
         <div class="qr-frame">${qrSvg}</div>
         <div class="dim" style="font-size:12px;font-weight:700;text-align:center">${link ? 'Zeskanuj aparatem, aby od razu wejść do pokoju' : 'Kod QR zawiera kod pokoju ' + esc(validCode)}</div>
       </div>
+      <button class="btn btn-pri btn-block" style="margin-bottom:10px" data-act="dcInvite"><i class="fa-brands fa-discord"></i> Kopiuj na Discord</button>
       <div class="row" style="margin-bottom:${hasNativeShare ? '10px' : '12px'}">
         <button class="btn btn-amber grow" id="inv-copy-code"><i class="fa-regular fa-copy"></i> Kopiuj kod</button>
         <button class="btn btn-pri grow" id="inv-copy-link" ${link ? '' : 'disabled'}><i class="fa-solid fa-link"></i> Kopiuj link</button>
@@ -7942,8 +8224,9 @@ const A = {
       else (d.exitFullscreen || d.webkitExitFullscreen).call(d);
     } catch { toast('Ta przeglądarka nie obsługuje pełnego ekranu.', 'warn'); }
   },
-  startLive() { hostStartLive('live'); },
-  startDiscord() { hostStartLive('discord'); },
+  startLive() { beginRoomRound('live'); },
+  startFh() { beginRoomRound('fh'); },
+  startDiscord() { beginRoomRound('discord'); },
   joinLive() {
     if (!S || !S.live.on) return;
     net.liveExitPendingUntil = 0;
@@ -7959,7 +8242,6 @@ const A = {
     net.liveExitPendingUntil = 0;
     ui.discordView = true;
     ui.discordVariantSyncAt = S.live.started;
-    ui.devicePickedAt = S.live.started;
     act('enter', { mode: 'live' });
     const me = S.players[pid];
     if (me) me.mode = 'live';
@@ -7967,15 +8249,6 @@ const A = {
   },
   dcToggleCam() { dcToggleCam(); },
   dcPickCam() { dcPickCam(); },
-  pickDevice(b) {
-    const dev = b.dataset.dev === 'pc' ? 'pc' : 'phone';
-    ui.layoutPref = dev;
-    ui.devicePickedAt = (S && S.live && S.live.started) ? S.live.started : Date.now();
-    ui.drawerOpen = false;
-    sfx('tick');
-    renderLive();
-    toast(dev === 'pc' ? '💻 Widok Komputer (z Notatnikiem).' : '📱 Widok Telefon.', 'info', 1800);
-  },
   exitLive() {
     ui.drawerOpen = false;
     if (dc.active) dcStopAllMedia(true);
@@ -8057,7 +8330,6 @@ const A = {
   },
   toggleLayout() {
     ui.layoutPref = isPcLayoutActive() ? 'phone' : 'pc';
-    ui.devicePickedAt = (S && S.live && S.live.started) ? S.live.started : Date.now();
     if (ui.layoutPref === 'pc' && window.innerWidth < 960) {
       ui.drawerOpen = true;
       toast('Notatnik otwarty jako wysuwana szuflada.', 'info', 2000);
@@ -8085,7 +8357,7 @@ const A = {
   },
   async endLive() {
     const isDc = S && S.live && S.live.variant === 'discord';
-    if (await confirmBox(isDc ? 'Zakończyć Tryb Discord?' : 'Zakończyć Ekipa Live?', 'Wszyscy wrócą do lobby i zobaczą podium z wynikami rundy.', 'Zakończ i pokaż Podium', true)) {
+    if (await confirmBox(isDc ? 'Zakończyć Tryb Discord?' : S.live.variant === 'fh' ? 'Zakończyć Czółko?' : 'Zakończyć Live?', 'Wszyscy wrócą do lobby i zobaczą podium z wynikami rundy.', 'Zakończ i pokaż Podium', true)) {
       if (dc.active) dcStopAllMedia(true);
       hostEndLive();
     }
@@ -8129,11 +8401,7 @@ const A = {
     $('#scr-sum').classList.add('hidden');
     render();
   },
-  fhOpen() { fhOpen(); },
-  fhGo() { fhGo(); },
-  fhAgain() { fhGo(); },
   fhRes(b) { fhRes(b.dataset.r); },
-  fhExit() { if (fh.stage === 'play' && fh.results.length) { fhFinish(); return; } fhStop(false); render(); },
   cat(b) { ui.cat = b.dataset.c; renderWords(); },
   addWord(b) {
     const ok = submitWords($('#word-input').value, ui.cat);
@@ -8143,7 +8411,7 @@ const A = {
   },
   pack() {
     const have = new Set(S.words.map(w => norm(w.t)));
-    const n = Math.min(25, PACK.filter(x => !have.has(norm(x.t))).length);
+    const n = Math.min(PACK.length, PACK.filter(x => !have.has(norm(x.t))).length);
     if (!n) { toast('Wszystkie gotowe hasła są już w worku 😉', 'warn'); return; }
     act('pack');
     toast(`Dorzucono ${n} gotowych haseł 🎁`, 'ok');
@@ -8323,8 +8591,8 @@ $('#guess-dialog').addEventListener('cancel', e => {
 });
 
 /* 1.1 — mikrointerakcje: fala (ripple) + dźwięk kliknięcia, jeden delegowany listener */
-const CLICKABLE = '.btn, .tabs button, .seg button, .lobby-cat-btn, .switch, .cats button, .av-grid button, .code-chip, .note-tags button, .witem .x, .view-sw button, .mobile-dock button, .react-btn, .wfilters button';
-const OWN_SOUND = '[data-act="mine"], [data-act="fhRes"], [data-act="sound"], [data-act="fhGo"], [data-act="fhAgain"], [data-act="startLive"], [data-act="startDiscord"], [data-act="react"]';
+const CLICKABLE = '.path-card, .quiet, .btn, .tabs button, .seg button, .lobby-cat-btn, .switch, .cats button, .av-grid button, .code-chip, .note-tags button, .witem .x, .view-sw button, .mobile-dock button, .react-btn, .wfilters button';
+const OWN_SOUND = '[data-act="mine"], [data-act="fhRes"], [data-act="sound"], [data-act="startFh"], [data-act="startLive"], [data-act="startDiscord"], [data-act="react"]';
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest(CLICKABLE);
   if (!b || b.disabled) return;
@@ -8348,12 +8616,18 @@ window.addEventListener('resize', () => { if (net.joined) moveTabIndicator(); },
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && net.joined && !net.leaving) {
     if (net.amHost) {
+      const now = Date.now();
+      for (const id of Object.keys(net.lastSeen)) {
+        if (S?.players[id]?.on) net.lastSeen[id] = now;
+      }
       hostPublishNow();
     } else {
-      net.lastLive = Date.now();
-      act('hb');
+      // Po powrocie z tła poproś o aktualny stan, zanim uznasz hosta za nieaktywnego.
+      net.connAt = Date.now();
+      if (net.connected) { sendJoin(); syncClock(true); }
     }
-    if ((fh.on && fh.stage === 'play') || (S && S.players[pid] && S.players[pid].mode === 'live')) {
+    scheduleRender();
+    if (fh.on || (S && S.players[pid] && S.players[pid].mode === 'live')) {
       wakeLock = null;
       keepAwake(true);
     }
@@ -8387,15 +8661,7 @@ window.addEventListener('pagehide', () => {
   renderStart();
   if (ui.inviteCode) return;
 
-  const ses = readValidSession(15 * 60e3);
-  if (ses && ses.pid === pid && profile.nick && !ui.inviteCode) {
-    $('#nick').value = profile.nick;
-    ui.authMode = 'join';
-    ui.startStep = 2;
-    $('#code-join').value = ses.code;
-    renderStart();
-    enterRoom('join', ses.code);
-  }
+  // Powrót do poprzedniego pokoju jest opcjonalny.
 })();
 </script>
 </body>

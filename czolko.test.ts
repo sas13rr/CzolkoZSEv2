@@ -428,7 +428,8 @@ test('Discord roulette slows down, follows host timestamps and skips a finished 
 test('Discord camera requests video only, including the fallback for an unavailable device', async () => {
   const requests: Record<string, unknown>[] = [];
   const stream = { getVideoTracks: () => [] };
-  const dcToggleCam = vm.runInNewContext(discordCore[0] + '\ndcToggleCam;', {
+  const dcToggleCam = vm.runInNewContext(discordCore[0] + '\ndc.active = true; dcToggleCam;', {
+    S: null,
     navigator: { mediaDevices: {
       getUserMedia: async (constraints: Record<string, unknown>) => {
         requests.push(structuredClone(constraints));
@@ -1117,4 +1118,106 @@ test('copy invite link writes only the URL, including in the clipboard fallback'
   navigator.clipboard.writeText = async () => { throw new Error('Clipboard unavailable'); };
   await linkButton.onclick();
   assert.deepEqual(fallbackWrites, ['https://example.com/game/?room=EK1PA']);
+});
+
+
+test('Discord drops late camera permission after leaving a round', async () => {
+  let stopped = 0;
+  const stream = { getTracks: () => [{ stop: () => stopped++ }] };
+  const api = vm.runInNewContext(discordCore[0] + '\ndc.active = true; ({dc, dcToggleCam, dcStopCam});', {
+    navigator: { mediaDevices: { getUserMedia: async () => stream } },
+    document: { querySelector: () => null }, CSS: { escape: String }, $: () => null, pid: 'me'
+  });
+  const result = api.dcToggleCam();
+  api.dcStopCam(false);
+  api.dc.active = false;
+  await result;
+  assert.equal(stopped, 1);
+  assert.equal(api.dc.camOn, false);
+  assert.equal(api.dc.localCamStream, null);
+});
+
+test('Discord invitations omit local addresses and strip unrelated URL parameters', () => {
+  const limits = inlineScript.match(/const CODE_MIN = [\s\S]*?const CODE_REGEX = [^;]+;/)![0];
+  const functions = inlineScript.match(/function validateRoomCode\(raw\)[\s\S]*?(?=function validateNickInput)/)![0];
+  const invite = vm.runInNewContext(limits + '\n' + functions + '\ndiscordInviteText;', { URL });
+  const msg = invite('https://game.example/play/?foo=bar#hash', 'abc', 'mqtt');
+  assert.equal(msg.split('\n').at(-1), 'https://game.example/play/?room=ABC');
+  assert.equal(invite('https://game.example/', 'abc', 'local'), '');
+  assert.equal(invite('https://game.example/', '!', 'mqtt'), '');
+  for (const url of ['http://localhost:3000/', 'http://127.0.0.1/', 'file:///index.html']) {
+    assert.doesNotMatch(invite(url, 'abc', 'mqtt'), /:\/\//);
+    assert.match(invite(url, 'abc', 'mqtt'), /ABC/);
+  }
+});
+
+test('Szkolny vibe contains 15 unique words, and custom entries use the same normalization', () => {
+  const defs = inlineScript.match(/const CATS = [\s\S]*?const norm = .*?;\n/)![0];
+  const split = inlineScript.match(/function splitPool\(raw\) \{[\s\S]*?\n\}/)![0];
+  const { PACK, norm, splitPool } = vm.runInNewContext(defs + split + '\n({ PACK, norm, splitPool });');
+  assert.equal(PACK.length, 15);
+  assert.equal(new Set(PACK.map((w: {t:string}) => norm(w.t))).size, 15);
+  assert.deepEqual(Array.from(splitPool('Kawa, Kot;  mój  pies\n, x')), ['Kawa','Kot','mój pies']);
+});
+
+test('Czółko waits three seconds, checks the current word and counts each answer once', () => {
+  let time = 3900;
+  const { send, S, guesser } = liveGuessFixture('fh', () => time);
+  Object.assign(guesser, { fhShow: 3000, fhTurn: 1, last: 'secret' });
+  const result = { round: 1000, wid: 'secret', turn: 1, r: 'ok' };
+  send('fh', 'guesser', result);
+  assert.equal(S.hist.length, 0);
+  time = 4000;
+  send('fh', 'guesser', { ...result, round: 999 });
+  send('fh', 'guesser', { ...result, wid: 'new' });
+  send('res', 'guesser', { ...result, target: 'guesser' });
+  assert.equal(S.hist.length, 0);
+  send('fh', 'guesser', result);
+  assert.equal(guesser.score, 1);
+  assert.equal(guesser.wid, 'new');
+  assert.equal(Reflect.get(guesser, 'fhShow'), 6000);
+  time = 6999;
+  const next = { ...result, wid: 'new', turn: 2, r: 'pass' };
+  send('fh', 'guesser', next);
+  assert.equal(S.hist.length, 1);
+  time++;
+  send('fh', 'guesser', next);
+  send('fh', 'guesser', next);
+  assert.equal(S.hist.length, 2);
+  assert.equal(guesser.score, 0);
+  assert.equal(guesser.pass, 1);
+  send('fh', 'guesser', result);
+  assert.equal(S.hist.length, 2);
+});
+
+test('Czółko answers cannot modify a Live or Discord room', () => {
+  for (const variant of ['live','discord']) {
+    const { send, S } = liveGuessFixture(variant);
+    send('fh','guesser',{round:1000, wid:'secret', r:'ok'});
+    assert.equal(S.hist.length, 0);
+  }
+});
+
+test('Small custom pools deal distinct allowed cards to everyone', () => {
+  const code = inlineScript.match(/function drawFor\([\s\S]*?(?=function record\()/)![0];
+  const S = {
+    rules: { noOwn: true }, used: [], live: { variant: 'live' },
+    words: [{id:'only',by:'b'}, {id:'other',by:'a'}, {id:'last',by:'a'}],
+    players: ['c','b','a'].map(id=>({id,mode:'live',wid:null as string|null}))
+  };
+  vm.runInNewContext(code + '\nfillMissing();', { S, rand:()=>0 });
+  assert.equal(new Set(S.players.map(p=>p.wid)).size, 3);
+  assert.equal(S.players[2].wid, 'only');
+  for (const p of S.players) assert.ok(p.wid && S.words.find(w=>w.id===p.wid)?.by!==p.id);
+});
+
+test('The round clock uses measured delay and skips slow or out-of-order replies', () => {
+  const code = inlineScript.match(/function sampleRoomClock\([\s\S]*?\n\}/)![0];
+  const sample = vm.runInNewContext(code + '\nsampleRoomClock;');
+  const best = sample(null, 5000, 100, 140);
+  assert.equal(best.hostTime, 5020);
+  assert.equal(sample(best, 10000, 200, 400), best);
+  assert.equal(sample(best, 20000, 500, 300), best);
+  assert.equal(sample(best, 20000, 500, 5000), best);
+  assert.equal(sample(best, 50000, 30000, 30100).hostTime, 50050);
 });
