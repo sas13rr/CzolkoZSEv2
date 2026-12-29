@@ -4446,7 +4446,15 @@ async function enterRoom(mode, rawCode) {
         connectedMqtt = true;
         if (net.cancelConnect) throw '__CANCELLED__';
         setEnterBusy(true, `Połączono (${srvLabel}) — szukam pokoju ${code}…`);
+        // Broker może nie dostarczyć zapamiętanego stanu. Poproś hosta
+        // o aktualny stan od razu po subskrypcji i ponów przy braku odpowiedzi.
+        const requestState = () => {
+          if (net.client === c && !net.cancelConnect && !net.peek) pub('act', { t: 'ping', from: pid });
+        };
+        requestState();
+        const retryState = setTimeout(requestState, 1600);
         const st = await waitPeek(3500);
+        clearTimeout(retryState);
         if (net.cancelConnect) throw '__CANCELLED__';
         const handled = await resolveRoomEntry(mode, code, st);
         if (handled === true) return;
