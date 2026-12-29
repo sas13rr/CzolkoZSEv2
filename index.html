@@ -164,8 +164,20 @@ button { cursor: pointer; touch-action: manipulation; }
 .btn-xl { padding: 16px 22px; font-size: 19px; border-radius: 20px; min-height: 58px; letter-spacing: .02em; }
 .btn-block { width: 100%; }
 .icon-btn { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 14px; flex-shrink: 0; }
-.ripple { position: absolute; border-radius: 50%; pointer-events: none; z-index: -1; background: #ffffff55; transform: scale(0); animation: ripple .55s var(--ease-out) forwards; }
-@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+.tap-flash {
+  position: fixed; z-index: 2147483647; pointer-events: none;
+  width: 44px; height: 44px; margin: -22px; border: 2px solid currentColor;
+  border-radius: 50%; color: #b7adff; animation: tap-flash 390ms ease-out forwards;
+}
+.tap-flash::after {
+  content: ""; position: absolute; top: 50%; left: 50%; margin: -2px;
+  width: 4px; height: 4px; border-radius: 50%;
+  box-shadow: -29px 7px, 26px -16px, -14px -27px #fff, 14px 28px #fff;
+}
+@keyframes tap-flash {
+  from { transform: scale(.2); opacity: 1; }
+  to { transform: scale(1.45); opacity: 0; }
+}
 .cta-pulse { animation: ctaPulse 2.4s ease-in-out infinite; }
 @keyframes ctaPulse { 50% { box-shadow: 0 5px 0 var(--sd), 0 0 0 6px #ffffff10, 0 14px 34px -6px var(--gl), inset 0 1px 0 #ffffff33; } }
 
@@ -5382,9 +5394,10 @@ function hostApply(m) {
       if (!S.live.order.length) return;
       const currentId = S.live.order[S.live.turnIdx];
       if (m.from !== currentId && m.from !== S.hostId) return;
+      // Prowadzący i gracz mogą zakończyć tę samą turę jednocześnie.
+      if ((m.from !== S.hostId && !p.on) || (m.round != null && m.round !== S.live.started) ||
+          (m.target != null && m.target !== currentId)) return;
       if (S.live.variant === 'discord') {
-        if ((m.from !== S.hostId && !p.on) || (m.round != null && m.round !== S.live.started) ||
-            (m.target != null && m.target !== currentId)) return;
         S.dcVs = null;
         advanceDiscordTurn(currentId);
       } else {
@@ -6393,8 +6406,8 @@ async function dcToggleCam(deviceIdOverride = '') {
     toast('🎥 Kamerka wyłączona — wrócił kafelek z awatarem.', 'info', 2000);
     return;
   }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    toast('Ta przeglądarka nie obsługuje kamerki (wymagany HTTPS) — zostaje Twój awatar.', 'warn', 3600);
+  if (typeof RTCPeerConnection !== 'function' || !navigator.mediaDevices?.getUserMedia) {
+    toast('Kamerka wymaga HTTPS i obsługi WebRTC. Możesz dalej grać z awatarem.', 'warn', 3600);
     dcStopCam(false);
     return;
   }
@@ -8277,12 +8290,11 @@ const A = {
     if (!S || !S.live || !S.live.on || !S.live.settings || !S.live.settings.randomOrder) return;
     sfx('tick');
     const live = S.live;
-    act('nextTurn', live.variant === 'discord' ? { round: live.started, target: live.order[live.turnIdx] } : {});
+    act('nextTurn', { round: live.started, target: live.order[live.turnIdx] });
   },
   skipTurn() {
     if (!hostOnly() || !S || !S.live || !S.live.on || !S.live.settings || !S.live.settings.randomOrder) return;
-    sfx('tick');
-    act('nextTurn');
+    A.nextTurn();
     toast('⏭ Następna osoba w kolejce.', 'info', 1600);
   },
   dcReshuffleOrder() { act('dcReshuffleOrder'); },
@@ -8590,24 +8602,38 @@ $('#guess-dialog').addEventListener('cancel', e => {
   if (!$('#guess-cancel').classList.contains('hidden')) A.guessCancel();
 });
 
-/* 1.1 — mikrointerakcje: fala (ripple) + dźwięk kliknięcia, jeden delegowany listener */
+// Efekt dopiero po kliknięciu, żeby nie uruchamiać go podczas przewijania.
+const tapAnimations = new WeakMap();
+document.addEventListener('click', e => {
+  if (RM.matches) return;
+  const b = e.target.closest('button, [role="button"], .code-chip, .switch');
+  if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return;
+  const rect = b.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  if (b.animate) {
+    tapAnimations.get(b)?.cancel();
+    tapAnimations.set(b, b.animate(
+      [{ scale: '0.95' }, { scale: '1.035', offset: .48 }, { scale: '1' }],
+      { duration: 260, easing: 'ease-out' }
+    ));
+  }
+  const flash = document.createElement('span');
+  flash.className = 'tap-flash';
+  flash.setAttribute('aria-hidden', 'true');
+  flash.style.left = (e.detail ? e.clientX : rect.left + rect.width / 2) + 'px';
+  flash.style.top = (e.detail ? e.clientY : rect.top + rect.height / 2) + 'px';
+  if (b.matches('.btn-no, [data-r="pass"]')) flash.style.color = '#ff839d';
+  else if (b.matches('.btn-yes, [data-r="ok"]')) flash.style.color = '#65ffdc';
+  document.body.appendChild(flash);
+  setTimeout(() => flash.remove(), 440);
+}, { capture: true, passive: true });
+
 const CLICKABLE = '.path-card, .quiet, .btn, .tabs button, .seg button, .lobby-cat-btn, .switch, .cats button, .av-grid button, .code-chip, .note-tags button, .witem .x, .view-sw button, .mobile-dock button, .react-btn, .wfilters button';
 const OWN_SOUND = '[data-act="mine"], [data-act="fhRes"], [data-act="sound"], [data-act="startFh"], [data-act="startLive"], [data-act="startDiscord"], [data-act="react"]';
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest(CLICKABLE);
   if (!b || b.disabled) return;
   Sound.unlock();
-  if (b.classList.contains('btn') && !RM.matches) {
-    const r = b.getBoundingClientRect();
-    const size = Math.max(r.width, r.height) * 2.2;
-    const s = document.createElement('span');
-    s.className = 'ripple';
-    s.style.width = s.style.height = size + 'px';
-    s.style.left = (e.clientX - r.left - size / 2) + 'px';
-    s.style.top = (e.clientY - r.top - size / 2) + 'px';
-    b.appendChild(s);
-    setTimeout(() => s.remove(), 600);
-  }
   if (!b.matches(OWN_SOUND)) sfx(b.matches('.switch, .seg button, .lobby-cat-btn, .tabs button, .cats button, .av-grid button, .view-sw button, .mobile-dock button, .wfilters button') ? 'activate' : 'click');
 }, { passive: true });
 

@@ -430,6 +430,7 @@ test('Discord camera requests video only, including the fallback for an unavaila
   const stream = { getVideoTracks: () => [] };
   const dcToggleCam = vm.runInNewContext(discordCore[0] + '\ndc.active = true; dcToggleCam;', {
     S: null,
+    RTCPeerConnection: class {},
     navigator: { mediaDevices: {
       getUserMedia: async (constraints: Record<string, unknown>) => {
         requests.push(structuredClone(constraints));
@@ -781,6 +782,17 @@ function liveGuessFixture(variant = 'live', now = Date.now) {
   return { S, guesser, players, send, start, vote, hostEndLive, hostStartLive, discordGuesserId, timers, hostResumeDiscordSuccess };
 }
 
+test('Live advances once when player and host finish the same turn', () => {
+  const { S, send } = liveGuessFixture();
+  const action = { round: S.live.started, target: 'guesser' };
+  send('nextTurn', 'guesser', action);
+  const current = () => S.live.order[S.live.turnIdx];
+  assert.equal(current(), 'first');
+  send('nextTurn', 'host', action);
+  send('nextTurn', 'host', { round: action.round - 1, target: 'first' });
+  assert.equal(current(), 'first');
+});
+
 test('Ekipa Live rejects PASS and SIADŁO for another player even from the Host', () => {
   for (const result of ['pass', 'ok']) {
     const { S, guesser, players, send } = liveGuessFixture();
@@ -1125,6 +1137,7 @@ test('Discord drops late camera permission after leaving a round', async () => {
   let stopped = 0;
   const stream = { getTracks: () => [{ stop: () => stopped++ }] };
   const api = vm.runInNewContext(discordCore[0] + '\ndc.active = true; ({dc, dcToggleCam, dcStopCam});', {
+    RTCPeerConnection: class {},
     navigator: { mediaDevices: { getUserMedia: async () => stream } },
     document: { querySelector: () => null }, CSS: { escape: String }, $: () => null, pid: 'me'
   });
