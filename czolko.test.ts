@@ -958,6 +958,16 @@ test('reshuffling Discord words deals a fresh set without changing the queue or 
   assert.equal(S.hist.length, 0);
 });
 
+test('Discord helper draw excludes the guesser, offline players and lobby', () => {
+  const { S, send } = liveGuessFixture('discord');
+  send('dcVsStart', 'host', { p1: 'guesser', random: true, round: S.live.started });
+  const { vsIntro } = S.live as typeof S.live & { vsIntro: DiscordDraw };
+  assert.deepEqual(Array.from(vsIntro.ids), ['first', 'second']);
+  assert.equal(vsIntro.winnerId, S.dcVs?.p2);
+  assert.equal(vsIntro.hostEpoch, S.hostEpoch);
+  assert.equal(S.live.turnIdx, 0);
+});
+
 test('Discord F2F is available to online players and the next turn closes it', () => {
   const { S, send } = liveGuessFixture('discord');
   const pair = { p1: 'guesser', p2: 'first', round: S.live.started };

@@ -2113,6 +2113,48 @@ header.top{background:#191b26f7}
  #scr-live .live-me{position:static}
  #scr-live .live-stats,#scr-live .live-feed{display:none}
 }
+#showcase:not([hidden]){
+ position:fixed;inset:0;z-index:2200;display:grid;place-content:center;justify-items:center;
+ gap:clamp(16px,6vh,60px);overflow:hidden;isolation:isolate;color:white;
+ background:radial-gradient(ellipse at 50% 45%,#452893e8,transparent 70%),#0a0923;
+
+}
+#showcase::before{content:"";position:absolute;inset:-40%;z-index:-1;
+ background:repeating-conic-gradient(from 6deg,#bcaeff0c 0 5deg,transparent 5deg 15deg);
+ mask-image:radial-gradient(#000,transparent 66%);animation:cast-spin 28s linear infinite}
+#showcase.duo{background:radial-gradient(circle at 75% 45%,#11767580,transparent 45%),radial-gradient(circle at 25% 45%,#522bc8aa,transparent 50%),#090a22}
+.cast-head{animation:cast-in .24s ease-out both;font-size:clamp(14px,3vw,24px);text-transform:uppercase;letter-spacing:.13em;font-weight:950}
+.cast-head i{color:#ffdc71;transform:rotate(9deg)}
+.cast-line{display:flex;align-items:center;justify-content:center;width:100vw}
+.cast-person{--tone:#b298ff;display:grid;justify-items:center;gap:clamp(6px,2vh,18px);width:min(88vw,550px)}
+.duo .cast-person{width:min(41vw,410px);animation:cast-left .44s cubic-bezier(.2,.8,.25,1.18) both}
+.duo .cast-person:last-child{--tone:#63ffdd;animation-name:cast-right}
+.cast-portrait{width:min(48vw,34vh,248px);aspect-ratio:1;position:relative;display:grid;place-items:center;
+ border-radius:33%;border:3px solid var(--tone);background:linear-gradient(145deg,#424373,#17142e);
+ box-shadow:0 12px 0 #09072260,0 0 50px #aa8bff40;overflow:hidden}
+.duo .cast-portrait{width:min(32vw,34vh,230px)}
+#showcase .dc-av{width:90%;height:90%;display:grid;place-items:center;overflow:hidden;
+ border-radius:30%;font-size:min(24vw,17vh,124px);line-height:1}
+#showcase.duo .dc-av{font-size:min(16vw,17vh,115px)}
+.scanning .cast-portrait:after{content:"";position:absolute;inset:0 0 50%;background:linear-gradient(transparent,#63ffdd66);
+ border-bottom:3px solid #97ffeb;animation:cast-scan .56s ease-in-out infinite alternate}
+.cast-person strong{max-width:96%;font-weight:950;font-size:clamp(24px,6vw,56px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.duo strong{font-size:clamp(17px,4vw,36px)}
+.cast-person small{color:#15112d;font-weight:950;background:var(--tone);padding:.38em .85em;border-radius:40px;font-size:clamp(12px,2vw,18px)}
+.cast-line b{color:#ffdf75;font-size:clamp(26px,7vw,80px);font-style:italic;transform:rotate(-9deg);text-shadow:0 4px #b73c74;animation:cast-in .3s .15s both}
+#showcase:not(.duo) .cast-line :is(b,.cast-person:last-child){display:none}
+.cast-track{width:min(66vw,360px);height:6px;border-radius:20px;overflow:hidden;background:#ffffff20}
+.cast-track i{height:100%;display:block;background:linear-gradient(90deg,#ab90ff,#72ffdb);transform-origin:left}
+#showcase.locked .cast-portrait{--tone:#76ffdc;animation:cast-lock .38s ease-out}
+#showcase.locked small{background:#76ffdc}
+@keyframes cast-in{from{opacity:0;scale:.9}}
+@keyframes cast-spin{to{transform:rotate(1turn)}}
+@keyframes cast-left{from{opacity:0;transform:translateX(-75%)}}
+@keyframes cast-right{from{opacity:0;transform:translateX(75%)}}
+@keyframes cast-scan{from{transform:translateY(-93%)}to{transform:translateY(93%)}}
+@keyframes cast-lock{50%{transform:scale(1.09) rotate(-4deg);box-shadow:0 0 72px #71ffdc77}}
+@media(prefers-reduced-motion:reduce){#showcase,#showcase *,#showcase::before,#showcase *::after{animation:none!important}}
+
 </style>
 <link rel="stylesheet" href="./public/theme.css">
 </head>
@@ -2699,9 +2741,19 @@ header.top{background:#191b26f7}
   </div>
 </section>
 
+<div id="showcase" hidden>
+  <div class="cast-head"><i class="fa-solid fa-bolt"></i> <span></span></div>
+  <div class="cast-line" role="status">
+    <div class="cast-person"><div class="cast-portrait"><div class="dc-av"></div></div><strong></strong><small></small></div>
+    <b>VS</b>
+    <div class="cast-person"><div class="cast-portrait"><div class="dc-av"></div></div><strong></strong><small></small></div>
+  </div>
+  <div class="cast-track"><i></i></div>
+</div>
 <dialog id="dc-vs-picker" aria-labelledby="dc-vs-title">
   <div class="stack">
-    <h2 id="dc-vs-title">Wybierz drugiego gracza</h2>
+    <h2 id="dc-vs-title">Kto podpowiada?</h2>
+    <button class="btn btn-go" data-act="dcVsStart" data-random="1"><i class="fa-solid fa-shuffle"></i> Wylosuj osobę</button>
     <div id="dc-vs-options"></div>
     <form method="dialog"><button class="btn btn-ghost btn-block">Anuluj</button></form>
   </div>
@@ -5434,9 +5486,12 @@ function hostApply(m) {
     case 'dcVsStart': {
       if (m.round !== S.live.started || discordDrawInProgress(S.live.discordDraw, S.hostEpoch, Date.now())) return;
       const p1 = discordVsStarter(S, m.from);
-      const second = typeof m.p2 === 'string' ? S.players[m.p2] : null;
+      const pool = m.random === true ? Object.values(S.players).filter(q => q.on && q.mode === 'live' && q.id !== p1) : [];
+      const second = pool.length ? pool[rand(pool.length)] : typeof m.p2 === 'string' ? S.players[m.p2] : null;
       if (!p1 || m.p1 !== p1 || !second?.on || second.mode !== 'live' || second.id === p1) return;
       S.dcVs = { active: true, p1, p2: second.id };
+      S.live.vsIntro = { id: rid('vs'), startedAt: Date.now(), hostEpoch: S.hostEpoch,
+        ids: pool.length > 1 ? pool.map(q => q.id) : null, winnerId: second.id };
       break;
     }
     case 'dcVsEnd': {
@@ -6532,6 +6587,7 @@ function dcStopAllMedia(broadcast = true) {
   clearTimeout(dc.drawTimer);
   dc.drawTimer = null;
   dc.draw = null;
+  dcShowcase(null, null);
   dcRenderSuccess(null);
   $('#dc-vs-picker')?.close();
   const grid = $('#dc-grid');
@@ -6669,6 +6725,50 @@ function dcRenderSuccess(success, now = Date.now()) {
   }
   overlay.classList.toggle('is-visible', left > 0);
   overlay.setAttribute('aria-hidden', String(left <= 0));
+}
+
+// Wspólna oś czasu. Spóźniony klient pomija klatki, które już minęły.
+function dcShowcase(draw, vs, now) {
+  const panel = $('#showcase');
+  const event = vs ? S.live.vsIntro : draw;
+  clearTimeout(dc.castTimer);
+  const hide = () => { panel.hidden = true; panel.className = ''; };
+  if (!event || event.hostEpoch !== S.hostEpoch) { hide(); dc.cast = null; return; }
+  const clock = dc.cast = dcPhaseClock(event, dc.cast, now);
+  const duration = vs && !event.ids ? 1550 : DC_DRAW_DURATION_MS + 650;
+  const cards = panel.querySelectorAll('.cast-person');
+  const person = (slot, id, label) => {
+    const player = S.players[id];
+    updateAvatarEl(cards[slot].querySelector('.dc-av'), player || { av: '🎲' });
+    cards[slot].querySelector('strong').textContent = player?.nick || '…';
+    cards[slot].querySelector('small').textContent = label;
+  };
+  function paint() {
+    const elapsed = performance.now() - clock.start;
+    if (elapsed >= duration) { hide(); return; }
+    const frame = event.ids && discordDrawFrame(event, elapsed);
+    const scanning = frame && elapsed < DC_DRAW_STOPS.at(-2) && !RM.matches;
+    const pair = vs && !scanning;
+    panel.hidden = false;
+    panel.className = scanning ? 'scanning' : pair ? 'duo' : 'locked';
+    panel.querySelector('.cast-line').setAttribute('aria-hidden', String(Boolean(scanning)));
+    panel.querySelector('.cast-head span').textContent = scanning
+      ? (vs ? 'Kto podpowiada?' : 'Kto zaczyna?') : pair ? 'Czas na duet' : 'Pierwsza tura';
+    if (pair) {
+      person(0, vs.p1, 'Zgaduje');
+      person(1, vs.p2, 'Podpowiada');
+    } else {
+      const id = scanning ? frame.id : draw.winnerId;
+      person(0, id, scanning ? 'Losowanie…' : id === pid ? 'Twoja tura!' : 'Zgaduje');
+    }
+    const bar = panel.querySelector('.cast-track i');
+    if (!RM.matches && bar.animate && panel.dataset.event !== event.id) {
+      bar.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}], {duration,delay:-elapsed});
+    }
+    panel.dataset.event = event.id;
+    dc.castTimer = setTimeout(paint, Math.max(1, (scanning ? frame.nextAt : duration) - elapsed));
+  }
+  paint();
 }
 
 function dcPaintDraw(grid, draw, activeTurnId) {
@@ -6858,7 +6958,7 @@ function renderDiscord(inGame) {
     }
   }
   let status = '';
-  if (vs) status = `F2F · ${S.players[vs.p1].nick} i ${S.players[vs.p2].nick}`;
+  if (vs) status = `Zgaduje ${S.players[vs.p1].nick} · Podpowiada ${S.players[vs.p2].nick}`;
   else if (success) status = 'Przerwa';
   else if (drawing) status = 'Losowanie kolejki…';
   else if (isMyTurn) status = 'Twoja tura!';
@@ -6973,6 +7073,7 @@ function renderDiscord(inGame) {
 
   });
 
+  dcShowcase(currentDraw, vs, now);
   dcPaintDraw(grid, drawing ? currentDraw : null, vs?.p1 || activeTurnId);
   dcApplyLayout(grid, spotlightId, wasActive, vs);
   dcRenderSuccess(success, now);
@@ -8336,7 +8437,7 @@ const A = {
   dcVsStart(b) {
     const picker = $('#dc-vs-picker');
     if (!picker.open) return;
-    act('dcVsStart', { p1: picker.dataset.p1, p2: b.dataset.id, round: Number(picker.dataset.round) });
+    act('dcVsStart', { p1: picker.dataset.p1, p2: b.dataset.id, random: b.dataset.random === '1', round: Number(picker.dataset.round) });
     picker.close();
   },
   dcVsEnd() {
